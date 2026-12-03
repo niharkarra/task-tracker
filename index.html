@@ -38,6 +38,8 @@
 <header>
   <h1>My Tasks &amp; Bills</h1>
   <div class="tools">
+    <span id="sst" class="m" style="color:var(--mute);font-size:12.5px;margin-right:6px"></span>
+    <button id="sync">Sync</button>
     <button id="exp">Export JSON</button>
     <button id="imp">Import JSON</button>
     <input type="file" id="file" accept="application/json" hidden>
@@ -76,7 +78,40 @@ const KEY="tasks-bills-v1";
 let S=JSON.parse(localStorage.getItem(KEY)||'{"tasks":[],"bills":[]}');
 let filter="pending";
 const $=s=>document.querySelector(s);
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));render()};
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));render();push()};
+
+// --- Sync with a PRIVATE GitHub repo (data never goes in this public repo) ---
+// Token: fine-grained PAT scoped to the one data repo, Contents read/write. Kept in this browser only.
+const SK="tasks-bills-sync";
+let cfg=JSON.parse(localStorage.getItem(SK)||"null"); // {repo,token}
+let sha=null,busy=false,again=false;
+const st=t=>{$("#sst").textContent=t};
+const api=(m,body)=>fetch(`https://api.github.com/repos/${cfg.repo}/contents/data.json`,{method:m,cache:"no-store",
+  headers:{Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+const mergeById=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>m.set(i.id,i));return[...m.values()]};
+async function pull(first){
+  if(!cfg)return;st("Syncing…");
+  try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
+    const j=await r.json();sha=j.sha;const remote=JSON.parse(b64d(j.content));
+    // First connect on a device: keep anything only in this browser, then upload the result.
+    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills)}:remote;
+    localStorage.setItem(KEY,JSON.stringify(S));render();st("Synced");if(first)push();
+  }catch(e){st("Sync failed ("+e.message+")")}}
+async function push(){
+  if(!cfg||!sha)return;if(busy){again=true;return}busy=true;st("Saving…");
+  try{const r=await api("PUT",{message:"Update from tracker page",content:b64e(JSON.stringify(S,null,2)),sha});
+    if(r.status===409||r.status===422){busy=false;await pull(false);alert("The list was changed elsewhere and has been reloaded. Please redo your last change.");return}
+    if(!r.ok)throw new Error(r.status);sha=(await r.json()).content.sha;st("Synced");
+  }catch(e){st("Save failed ("+e.message+")")}
+  busy=false;if(again){again=false;push()}}
+$("#sync").onclick=()=>{
+  if(cfg&&!confirm("Sync is on for "+cfg.repo+". Turn it off on this browser?"))return;
+  if(cfg){cfg=null;localStorage.removeItem(SK);st("");return}
+  const repo=prompt("Private data repo (owner/name):","niharkarra/task-tracker-data");if(!repo)return;
+  const token=prompt("Fine-grained GitHub token for that repo only (Contents: read and write):");if(!token)return;
+  cfg={repo:repo.trim(),token:token.trim()};localStorage.setItem(SK,JSON.stringify(cfg));pull(true)};
+window.addEventListener("focus",()=>{if(!busy)pull(false)});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
@@ -121,6 +156,7 @@ $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].tex
     S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills)};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
 // One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
+const addHash=location.hash;
 (function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
   try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
@@ -128,6 +164,7 @@ $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].tex
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
 render();
+if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
 </script>
 </body>
 </html>
