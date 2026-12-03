@@ -120,6 +120,13 @@ $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].tex
     const merge=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>m.set(i.id,i));return[...m.values()]};
     S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills)};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
+// One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
+(function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
+  try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills)};localStorage.setItem(KEY,JSON.stringify(S));
+  }catch{alert("Invalid add link")}
+  history.replaceState(null,"",location.pathname+location.search)})();
 render();
 </script>
 </body>
