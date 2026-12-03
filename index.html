@@ -47,13 +47,14 @@
   .cards .empty{text-align:center;padding:18px 0}
   .od{color:var(--red)}
   #dl{overflow-x:auto}
-  .dg{display:grid;gap:8px;align-items:stretch;min-width:max-content}
-  .dh{font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;background:var(--bg);color:var(--text);border-radius:6px}
-  .dk{font-weight:600;padding:10px 8px;display:flex;align-items:center}
-  .dc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);font-size:13.5px;height:100%}
-  .dg>div>.dc+.dc{margin-top:6px}
-  .dc .dr{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
-  .de{color:var(--mute);display:flex;align-items:center;justify-content:center;border-style:dashed}
+  .dg{display:grid;gap:4px;align-items:stretch;min-width:max-content;font-size:12.5px}
+  .dh{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;background:var(--bg);color:var(--text);border-radius:5px}
+  .dk{font-weight:600;padding:0 6px;display:flex;align-items:center}
+  .dc{border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--card);height:100%;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+  .dg>div>.dc+.dc{margin-top:4px}
+  .dc .tag{font-size:10.5px}
+  .de{color:var(--mute);justify-content:center;border-style:dashed}
   .tools button{font-size:13px}
 </style>
 </head>
@@ -201,9 +202,9 @@ function render(){
   const cell=x=>{const n=days(x.d);
     const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
       :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
-    return `<div class="dc">${x.n!==kind(x)?`<div style="font-weight:600">${esc(x.n)}</div>`:""}
-      <div>${fmt(x.d)}</div><div class="dr">${tag}<button class="x" data-dx="${x.id}" title="Delete">✕</button></div></div>`};
-  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:130px repeat(${people.length},minmax(170px,1fr))">
+    const short=parse(x.d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    return `<div class="dc"><span>${x.n!==kind(x)?`<b>${esc(x.n.replace(new RegExp("\\s*"+kind(x)+"\\s*","i"),""))}</b> `:""}${short}</span>${tag}</div>`};
+  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:105px repeat(${people.length},minmax(150px,1fr))">
     <div class="dh"></div>${people.map(p=>`<div class="dh">${esc(p)}</div>`).join("")}
     ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
       return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc de">—</div>'}).join("")).join("")}</div>`
@@ -227,7 +228,6 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
   if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
-  if(d.dx&&confirm("Delete this document date?")){S.docs=S.docs.filter(i=>i.id!==d.dx);save()}
   if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
   if(d.bp){const x=S.bills.find(i=>i.id===d.bp);
     if(x.r==="monthly")x.due=nextMonth(x.due);else S.bills=S.bills.filter(i=>i.id!==x.id);save()}
