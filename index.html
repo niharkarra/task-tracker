@@ -75,10 +75,21 @@
     </form>
     <ul id="bl"></ul>
   </section>
+  <section>
+    <h2>Document expiry dates</h2>
+    <form id="df">
+      <input type="text" id="dw" placeholder="Person" required style="flex:0 1 120px;min-width:90px">
+      <input type="text" id="dn" placeholder="Document (e.g. Passport)" required>
+      <input type="date" id="dd" required>
+      <button class="primary">Add</button>
+    </form>
+    <ul id="dl"></ul>
+  </section>
 </main>
 <script>
 const KEY="tasks-bills-v1";
-let S=JSON.parse(localStorage.getItem(KEY)||'{"tasks":[],"bills":[]}');
+const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[]});
+let S=N(JSON.parse(localStorage.getItem(KEY)||"null"));
 let filter="pending";
 const $=s=>document.querySelector(s);
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));render();push()};
@@ -96,9 +107,9 @@ const mergeById=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>m
 async function pull(first){
   if(!cfg)return;st("Syncing…");
   try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
-    const j=await r.json();sha=j.sha;const remote=JSON.parse(b64d(j.content));
+    const j=await r.json();sha=j.sha;const remote=N(JSON.parse(b64d(j.content)));
     // First connect on a device: keep anything only in this browser, then upload the result.
-    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills)}:remote;
+    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs)}:remote;
     localStorage.setItem(KEY,JSON.stringify(S));render();st("Synced");if(first)push();
   }catch(e){st("Sync failed ("+e.message+")")}}
 async function push(){
@@ -148,13 +159,24 @@ function render(){
       <div class="m">${fmt(x.due)} ${x.r==="monthly"?"· monthly":""}</div></div>
       <span class="tag ${c}">${label}</span>
       <button data-bp="${x.id}">Paid</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
+  // Documents: grouped by person, soonest expiry first. Amber = within 6 months.
+  const people=[...new Set(S.docs.map(x=>x.w))];
+  const span=n=>{const a=Math.abs(n);return a<60?a+"d":a<730?Math.round(a/30.4)+" mo":(a/365.25).toFixed(1)+" yr"};
+  $("#dl").innerHTML=S.docs.length?people.map(p=>`<li class="mh"><span>${esc(p)}</span><span></span></li>`+
+    S.docs.filter(x=>x.w===p).sort((a,b)=>a.d.localeCompare(b.d)).map(x=>{const n=days(x.d);
+      const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
+        :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
+      return `<li><div class="t">${esc(x.n)}<div class="m">${x.ref?"":"Expires "}${fmt(x.d)}</div></div>${tag}
+        <button class="x" data-dx="${x.id}">✕</button></li>`}).join("")).join(""):'<div class="empty">No documents added.</div>';
 }
+$("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
 $("#tf").onsubmit=e=>{e.preventDefault();S.tasks.push({id:uid(),t:$("#tt").value.trim(),p:$("#tp").value,due:$("#td").value,done:false});e.target.reset();save()};
 $("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
 document.addEventListener("click",e=>{const d=e.target.dataset;
   if(d.f){filter=d.f;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));render()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
+  if(d.dx&&confirm("Delete this document date?")){S.docs=S.docs.filter(i=>i.id!==d.dx);save()}
   if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
   if(d.bp){const x=S.bills.find(i=>i.id===d.bp);
     if(x.r==="monthly")x.due=nextMonth(x.due);else S.bills=S.bills.filter(i=>i.id!==x.id);save()}
@@ -164,14 +186,14 @@ $("#imp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
   if(Array.isArray(j.tasks)&&Array.isArray(j.bills)){
     const merge=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>m.set(i.id,i));return[...m.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills)};save()}else alert("Invalid file")}catch{alert("Invalid file")}
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
 // One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
 const addHash=location.hash;
 (function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
   try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills)};localStorage.setItem(KEY,JSON.stringify(S));
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs)};localStorage.setItem(KEY,JSON.stringify(S));
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
 render();
