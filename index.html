@@ -139,8 +139,9 @@ function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setM
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
 function render(){
-  let t=S.tasks.filter(x=>filter==="done"?x.done:!x.done&&(filter!=="urgent"||x.p==="urgent"));
-  t.sort((a,b)=>(a.p==="urgent"?0:1)-(b.p==="urgent"?0:1)||(a.due||"9").localeCompare(b.due||"9"));
+  // Closed tasks stay visible (struck through) below open ones; the Done tab shows only closed ones.
+  let t=S.tasks.filter(x=>filter==="done"?x.done:(filter!=="urgent"||x.p==="urgent"));
+  t.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.p==="urgent"?0:1)-(b.p==="urgent"?0:1)||(a.due||"9").localeCompare(b.due||"9"));
   $("#tl").innerHTML=t.length?t.map(x=>`<li class="${x.done?"done":""}">
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
     <div class="t">${esc(x.t)}<div class="m">${x.due?"Due "+fmt(x.due):"No due date"}</div></div>
