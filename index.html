@@ -46,7 +46,14 @@
   .cards li.done{opacity:.6}
   .cards .empty{text-align:center;padding:18px 0}
   .od{color:var(--red)}
-  #dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;align-items:start}
+  #dl{overflow-x:auto}
+  .dg{display:grid;gap:8px;align-items:stretch;min-width:max-content}
+  .dh{font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;background:var(--bg);color:var(--text);border-radius:6px}
+  .dk{font-weight:600;padding:10px 8px;display:flex;align-items:center}
+  .dc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);font-size:13.5px;height:100%}
+  .dc+.dc{margin-top:6px}
+  .dc .dr{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+  .de{color:var(--mute);display:flex;align-items:center;justify-content:center;border-style:dashed}
   .tools button{font-size:13px}
 </style>
 </head>
@@ -184,15 +191,23 @@ function render(){
       <div class="m">${fmt(x.due)} ${x.r==="monthly"?"· monthly":""}</div></div>
       <span class="tag ${c}">${label}</span>
       <button data-bp="${x.id}">Paid</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
-  // Documents: grouped by person, soonest expiry first. Amber = within 6 months.
+  // Documents: a grid with one row per document type and one column per person, so the same
+  // kind of document lines up across people (H1B Visa and H4 Visa share the Visa row). Amber = within 6 months.
   const people=[...new Set(S.docs.map(x=>x.w))];
   const span=n=>{const a=Math.abs(n);return a<60?a+"d":a<730?Math.round(a/30.4)+" mo":(a/365.25).toFixed(1)+" yr"};
-  $("#dl").innerHTML=S.docs.length?people.map(p=>`<ul class="pg"><li class="mh"><span>${esc(p)}</span><span></span></li>`+
-    S.docs.filter(x=>x.w===p).sort((a,b)=>a.d.localeCompare(b.d)).map(x=>{const n=days(x.d);
-      const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
-        :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
-      return `<li><div class="t">${esc(x.n)}<div class="m">${x.ref?"":"Expires "}${fmt(x.d)}</div></div>${tag}
-        <button class="x" data-dx="${x.id}">✕</button></li>`}).join("")+"</ul>").join(""):'<div class="empty">No documents added.</div>';
+  const KINDS=["Passport","Visa","Driving License","Stamping","EAD","I-140"]; // same order as karnihar's sheet
+  const kind=x=>KINDS.find(k=>x.n.toLowerCase().includes(k.toLowerCase()))||x.n;
+  const kinds=[...KINDS.filter(k=>S.docs.some(x=>kind(x)===k)),...new Set(S.docs.map(kind).filter(k=>!KINDS.includes(k)))];
+  const cell=x=>{const n=days(x.d);
+    const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
+      :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
+    return `<div class="dc">${x.n!==kind(x)?`<div style="font-weight:600">${esc(x.n)}</div>`:""}
+      <div>${fmt(x.d)}</div><div class="dr">${tag}<button class="x" data-dx="${x.id}" title="Delete">✕</button></div></div>`};
+  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:130px repeat(${people.length},minmax(170px,1fr))">
+    <div class="dh"></div>${people.map(p=>`<div class="dh">${esc(p)}</div>`).join("")}
+    ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
+      return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc de">—</div>'}).join("")).join("")}</div>`
+    :'<div class="empty">No documents added.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
 // Drag and drop task cards between Today's (urgent) and Total (normal).
