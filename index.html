@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Tasks & Bills</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--text:#1d2330;--mute:#6b7280;--line:#e5e7eb;--red:#dc2626;--amber:#d97706;--green:#16a34a;--blue:#2563eb}
+  @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1f27;--text:#e8eaf0;--mute:#9aa3b2;--line:#2c323d}}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  h1{margin:0;font-size:22px}
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:0 20px 30px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  h2{margin:0 0 10px;font-size:17px}
+  form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
+  input[type=text]{flex:1;min-width:140px}
+  input[type=number]{width:100px}
+  button{cursor:pointer}
+  button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;align-items:center;gap:8px;padding:8px 4px;border-top:1px solid var(--line)}
+  li .t{flex:1}
+  li .m{color:var(--mute);font-size:12.5px}
+  li.done .t{text-decoration:line-through;color:var(--mute)}
+  .tag{font-size:11px;padding:1px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+  .urgent{background:var(--red)}.normal{background:var(--blue)}
+  .overdue{background:var(--red)}.soon{background:var(--amber)}.later{background:var(--green)}
+  .x{border:none;background:none;color:var(--mute);padding:2px 6px}
+  .tabs button.on{background:var(--text);color:var(--bg)}
+  .empty{color:var(--mute);padding:8px 0}
+  .tools button{font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>My Tasks &amp; Bills</h1>
+  <div class="tools">
+    <button id="exp">Export JSON</button>
+    <button id="imp">Import JSON</button>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>Tasks</h2>
+    <form id="tf">
+      <input type="text" id="tt" placeholder="New task" required>
+      <select id="tp"><option value="normal">Normal</option><option value="urgent">Urgent</option></select>
+      <input type="date" id="td" title="Due date (optional)">
+      <button class="primary">Add</button>
+    </form>
+    <div class="tabs" style="margin-bottom:8px">
+      <button data-f="pending" class="on">Pending</button>
+      <button data-f="urgent">Urgent</button>
+      <button data-f="done">Done</button>
+    </div>
+    <ul id="tl"></ul>
+  </section>
+  <section>
+    <h2>Bills to pay</h2>
+    <form id="bf">
+      <input type="text" id="bn" placeholder="Bill name (e.g. Electricity)" required>
+      <input type="number" id="ba" placeholder="Amount" min="0" step="0.01">
+      <input type="date" id="bd" required>
+      <select id="br"><option value="once">One time</option><option value="monthly">Monthly</option></select>
+      <button class="primary">Add</button>
+    </form>
+    <ul id="bl"></ul>
+  </section>
+</main>
+<script>
+const KEY="tasks-bills-v1";
+let S=JSON.parse(localStorage.getItem(KEY)||'{"tasks":[],"bills":[]}');
+let filter="pending";
+const $=s=>document.querySelector(s);
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));render()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=s=>parse(s).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+const days=s=>Math.round((parse(s)-today())/864e5);
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
+function render(){
+  let t=S.tasks.filter(x=>filter==="done"?x.done:!x.done&&(filter!=="urgent"||x.p==="urgent"));
+  t.sort((a,b)=>(a.p==="urgent"?0:1)-(b.p==="urgent"?0:1)||(a.due||"9").localeCompare(b.due||"9"));
+  $("#tl").innerHTML=t.length?t.map(x=>`<li class="${x.done?"done":""}">
+    <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
+    <div class="t">${esc(x.t)}<div class="m">${x.due?"Due "+fmt(x.due):"No due date"}</div></div>
+    <span class="tag ${x.p}">${x.p}</span><button class="x" data-td="${x.id}">✕</button></li>`).join(""):'<div class="empty">Nothing here.</div>';
+  const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
+  $("#bl").innerHTML=b.length?b.map(x=>{const n=days(x.due);
+    const c=n<0?"overdue":n<=7?"soon":"later";
+    const label=n<0?`${-n}d overdue`:n===0?"due today":`in ${n}d`;
+    return `<li><div class="t">${esc(x.n)}${x.a?" · "+x.a.toFixed(2):""}
+      <div class="m">${fmt(x.due)} ${x.r==="monthly"?"· monthly":""}</div></div>
+      <span class="tag ${c}">${label}</span>
+      <button data-bp="${x.id}">Paid</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
+}
+$("#tf").onsubmit=e=>{e.preventDefault();S.tasks.push({id:uid(),t:$("#tt").value.trim(),p:$("#tp").value,due:$("#td").value,done:false});e.target.reset();save()};
+$("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
+document.addEventListener("click",e=>{const d=e.target.dataset;
+  if(d.f){filter=d.f;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));render()}
+  if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
+  if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
+  if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
+  if(d.bp){const x=S.bills.find(i=>i.id===d.bp);
+    if(x.r==="monthly")x.due=nextMonth(x.due);else S.bills=S.bills.filter(i=>i.id!==x.id);save()}
+});
+$("#exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="tasks-bills.json";a.click()};
+$("#imp").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
+  if(Array.isArray(j.tasks)&&Array.isArray(j.bills)){S=j;save()}else alert("Invalid file")}catch{alert("Invalid file")}};
+render();
+</script>
+</body>
+</html>
