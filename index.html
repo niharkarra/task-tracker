@@ -31,6 +31,9 @@
   .x{border:none;background:none;color:var(--mute);padding:2px 6px}
   .tabs button.on{background:var(--text);color:var(--bg)}
   .empty{color:var(--mute);padding:8px 0}
+  li.mh{justify-content:space-between;margin-top:14px;padding:6px 8px;border-top:none;border-radius:6px;
+    background:var(--bg);color:var(--text);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+  li.mh:first-child{margin-top:0}
   .tools button{font-size:13px}
 </style>
 </head>
@@ -130,10 +133,18 @@ function render(){
     <div class="t">${esc(x.t)}<div class="m">${x.due?"Due "+fmt(x.due):"No due date"}</div></div>
     <span class="tag ${x.p}">${x.p}</span><button class="x" data-td="${x.id}">✕</button></li>`).join(""):'<div class="empty">Nothing here.</div>';
   const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
+  const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const ym=s=>s.slice(0,7);
+  const totals={};b.forEach(x=>{totals[ym(x.due)]=(totals[ym(x.due)]||0)+(x.a||0)});
+  let last="";
   $("#bl").innerHTML=b.length?b.map(x=>{const n=days(x.due);
     const c=n<0?"overdue":n<=7?"soon":"later";
     const label=n<0?`${-n}d overdue`:n===0?"due today":`in ${n}d`;
-    return `<li><div class="t">${esc(x.n)}${x.a?" · "+x.a.toFixed(2):""}
+    let head="";
+    if(ym(x.due)!==last){last=ym(x.due);
+      const mName=parse(x.due).toLocaleDateString(undefined,{month:"long",year:"numeric"});
+      head=`<li class="mh"><span>${mName}</span><span>${money(totals[last])}</span></li>`}
+    return head+`<li><div class="t">${esc(x.n)}${x.a?" · "+money(x.a):""}
       <div class="m">${fmt(x.due)} ${x.r==="monthly"?"· monthly":""}</div></div>
       <span class="tag ${c}">${label}</span>
       <button data-bp="${x.id}">Paid</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
