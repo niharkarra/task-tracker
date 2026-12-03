@@ -35,6 +35,7 @@
     background:var(--bg);color:var(--text);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
   li.mh:first-child{margin-top:0}
   section.full{grid-column:1/-1}
+  .cnt{font-weight:400;font-size:13px;color:var(--mute)}
   #dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px;align-items:start}
   .tools button{font-size:13px}
 </style>
@@ -52,19 +53,22 @@
 </header>
 <main>
   <section>
-    <h2>Tasks</h2>
-    <form id="tf">
-      <input type="text" id="tt" placeholder="New task" required>
-      <select id="tp"><option value="normal">Normal</option><option value="urgent">Urgent</option></select>
-      <input type="date" id="td" title="Due date (optional)">
+    <h2>Today's Tasks (Urgent) <span id="tuc" class="cnt"></span></h2>
+    <form class="tf" data-p="urgent">
+      <input type="text" placeholder="New urgent task" required>
+      <input type="date" title="Due date (optional)">
       <button class="primary">Add</button>
     </form>
-    <div class="tabs" style="margin-bottom:8px">
-      <button data-f="pending" class="on">Pending</button>
-      <button data-f="urgent">Urgent</button>
-      <button data-f="done">Done</button>
-    </div>
-    <ul id="tl"></ul>
+    <ul id="tlu"></ul>
+  </section>
+  <section>
+    <h2>Total Tasks Pending <span id="tnc" class="cnt"></span></h2>
+    <form class="tf" data-p="normal">
+      <input type="text" placeholder="New task" required>
+      <input type="date" title="Due date (optional)">
+      <button class="primary">Add</button>
+    </form>
+    <ul id="tln"></ul>
   </section>
   <section>
     <h2>Bills to pay</h2>
@@ -139,13 +143,19 @@ function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setM
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
 function render(){
-  // Closed tasks stay visible (struck through) below open ones; the Done tab shows only closed ones.
-  let t=S.tasks.filter(x=>filter==="done"?x.done:(filter!=="urgent"||x.p==="urgent"));
-  t.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.p==="urgent"?0:1)-(b.p==="urgent"?0:1)||(a.due||"9").localeCompare(b.due||"9"));
-  $("#tl").innerHTML=t.length?t.map(x=>`<li class="${x.done?"done":""}">
+  // Today's = urgent, or any task due today or earlier. Closed tasks stay visible, struck through, at the bottom.
+  const isToday=x=>x.p==="urgent"||(x.due&&days(x.due)<=0);
+  const ord=(a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||"9").localeCompare(b.due||"9");
+  const row=x=>`<li class="${x.done?"done":""}">
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
     <div class="t">${esc(x.t)}<div class="m">${x.due?"Due "+fmt(x.due):"No due date"}</div></div>
-    <span class="tag ${x.p}">${x.p}</span><button class="x" data-td="${x.id}">✕</button></li>`).join(""):'<div class="empty">Nothing here.</div>';
+    <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
+    <button class="x" data-td="${x.id}">✕</button></li>`;
+  const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
+  $("#tlu").innerHTML=tu.length?tu.map(row).join(""):'<div class="empty">Nothing urgent today.</div>';
+  $("#tln").innerHTML=tn.length?tn.map(row).join(""):'<div class="empty">Nothing pending.</div>';
+  $("#tuc").textContent=`(${tu.filter(x=>!x.done).length} open)`;
+  $("#tnc").textContent=`(${tn.filter(x=>!x.done).length} open)`;
   const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
   const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   const ym=s=>s.slice(0,7);
@@ -173,10 +183,11 @@ function render(){
         <button class="x" data-dx="${x.id}">✕</button></li>`}).join("")+"</ul>").join(""):'<div class="empty">No documents added.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
-$("#tf").onsubmit=e=>{e.preventDefault();S.tasks.push({id:uid(),t:$("#tt").value.trim(),p:$("#tp").value,due:$("#td").value,done:false});e.target.reset();save()};
+document.querySelectorAll(".tf").forEach(f=>f.onsubmit=e=>{e.preventDefault();const[t,d]=f.querySelectorAll("input");
+  S.tasks.push({id:uid(),t:t.value.trim(),p:f.dataset.p,due:d.value,done:false});f.reset();save()});
 $("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
 document.addEventListener("click",e=>{const d=e.target.dataset;
-  if(d.f){filter=d.f;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));render()}
+  if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
   if(d.dx&&confirm("Delete this document date?")){S.docs=S.docs.filter(i=>i.id!==d.dx);save()}
