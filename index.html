@@ -38,8 +38,8 @@
   .cnt{font-weight:400;font-size:13px;color:var(--mute)}
   textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);resize:vertical}
   #al-list{overflow-x:auto}
-  .ag{display:grid;grid-template-columns:minmax(200px,2fr) minmax(110px,1fr) 130px 100px minmax(150px,1fr) minmax(150px,1fr) 30px;
-    gap:0;min-width:max-content;font-size:13.5px}
+  .ag{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) 30px;
+    gap:0;min-width:max-content;font-size:13.5px;max-width:720px}
   .ag>div{padding:7px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px}
   .ag>.ah{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;background:var(--bg);color:var(--text)}
   #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
@@ -113,9 +113,6 @@
     <h2>0% APR expiry</h2>
     <form id="af">
       <input type="text" id="an" placeholder="Card (e.g. Citi Diamond Preferred - 1343)" required>
-      <select id="ak"><option value="Purchases">Purchases</option><option value="Balance transfers">Balance transfers</option><option value="Purchases and balance transfers">Purchases and BT</option></select>
-      <input type="number" id="ab" placeholder="Balance" min="0" step="0.01">
-      <input type="number" id="al" placeholder="Limit" min="0" step="0.01">
       <input type="date" id="ae" required title="0% APR ends">
       <button class="primary">Add</button>
     </form>
@@ -240,18 +237,11 @@ function render(){
     ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
       return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc de">—</div>'}).join("")).join("")}</div>`
     :'<div class="empty">No documents added.</div>';
-  // 0% APR expiry: soonest end first. Red within 60 days, amber within 6 months.
-  // Shows the monthly payment needed to clear the balance before the promo ends.
-  const usd=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-  $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% on</div><div class="ah">Ends</div>
-    <div class="ah">Time left</div><div class="ah">Balance</div><div class="ah">Pay per month to clear</div><div class="ah"></div>`+
-    [...S.apr].sort((a,b)=>a.end.localeCompare(b.end)).map(x=>{const n=days(x.end);
-      const months=Math.max(1,(parse(x.end).getFullYear()-today().getFullYear())*12+parse(x.end).getMonth()-today().getMonth());
-      const tag=`<span class="tag ${n<0?"overdue":n<=60?"overdue":n<=183?"soon":"later"}">${n<0?"ended":n===0?"ends today":n<60?n+" days":Math.round(n/30.4)+" months"}</span>`;
-      const per=n<0?"—":x.bal>0?usd(x.bal/months)+` <span class="m">(${months} mo)</span>`:'<span class="m">no balance</span>';
-      return `<div><b>${esc(x.n)}</b></div><div>${esc(x.k||"Purchases")}</div><div>${fmt(x.end)}</div><div>${tag}</div>
-        <div>${usd(x.bal||0)}${x.lim?` <span class="m">of ${usd(x.lim)}</span>`:""}</div><div>${per}</div>
-        <div><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`}).join("")+`</div>`
+  // 0% APR expiry: card name and end date only, soonest first.
+  $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
+    [...S.apr].sort((a,b)=>a.end.localeCompare(b.end)).map(x=>
+      `<div><b>${esc(x.n)}</b></div><div>${fmt(x.end)}</div>
+       <div><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
   // Notes: free-text reminders, newest edit first.
   $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>
@@ -260,8 +250,7 @@ function render(){
     :'<div class="empty">No notes yet.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
-$("#af").onsubmit=e=>{e.preventDefault();S.apr.push({id:uid(),n:$("#an").value.trim(),k:$("#ak").value,
-  bal:parseFloat($("#ab").value)||0,lim:parseFloat($("#al").value)||0,end:$("#ae").value});e.target.reset();save()};
+$("#af").onsubmit=e=>{e.preventDefault();S.apr.push({id:uid(),n:$("#an").value.trim(),end:$("#ae").value});e.target.reset();save()};
 $("#nf").onsubmit=e=>{e.preventDefault();const t=new Date(),u=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
   S.notes.push({id:uid(),h:$("#nh").value.trim(),b:$("#nb").value.trim(),u});e.target.reset();save()};
 // Drag and drop task cards between Today's (urgent) and Total (normal).
