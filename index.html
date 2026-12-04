@@ -5,71 +5,150 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Tasks & Bills</title>
 <style>
-  :root{--bg:#f4f5f7;--card:#fff;--text:#1d2330;--mute:#6b7280;--line:#e5e7eb;--red:#dc2626;--amber:#d97706;--green:#16a34a;--blue:#2563eb}
-  @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1f27;--text:#e8eaf0;--mute:#9aa3b2;--line:#2c323d}}
+  :root{
+    --bg:#eef1f7;--bg2:#e4e8f2;--card:#ffffff;--card2:#f7f8fc;--text:#1a2133;--mute:#69728a;--line:#e3e7ef;
+    --red:#e5484d;--amber:#e38a17;--green:#2e9e5b;--blue:#4f6ef7;--violet:#8b5cf6;--teal:#14a3a3;--pink:#e2557f;
+    --shadow:0 1px 2px rgba(20,30,60,.05),0 6px 20px rgba(20,30,60,.06);
+    --shadow-h:0 2px 4px rgba(20,30,60,.06),0 12px 30px rgba(20,30,60,.10);
+    --r:14px;
+  }
+  @media(prefers-color-scheme:dark){:root{
+    --bg:#0f1220;--bg2:#151a2b;--card:#191e30;--card2:#1f2539;--text:#e8ebf5;--mute:#9aa3bd;--line:#2a3150;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);--shadow-h:0 2px 4px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.35)}}
   *{box-sizing:border-box}
-  body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--text)}
-  header{padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-  h1{margin:0;font-size:22px}
-  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:0 20px 30px}
-  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-  h2{margin:0 0 10px;font-size:17px}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
+    background:radial-gradient(1200px 500px at 10% -10%,color-mix(in srgb,var(--blue) 14%,transparent),transparent),
+      radial-gradient(900px 500px at 100% 0%,color-mix(in srgb,var(--violet) 12%,transparent),transparent),var(--bg);
+    background-attachment:fixed;min-height:100vh}
+
+  /* Header: sticky bar with title, section links and tools */
+  header{position:sticky;top:0;z-index:10;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.4) blur(12px);
+    -webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:20px;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  h1 .logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px;
+    background:linear-gradient(135deg,var(--blue),var(--violet))}
+  nav.jump{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  nav.jump a{font-size:12.5px;text-decoration:none;color:var(--text);padding:5px 10px;border-radius:99px;
+    background:var(--card);border:1px solid var(--line);transition:background .15s,border-color .15s}
+  nav.jump a:hover{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card))}
+  .tools{display:flex;align-items:center;gap:6px}
+  .tools button{font-size:12.5px;padding:6px 10px}
+  #sst{font-size:12px;color:var(--mute);margin-right:4px;display:inline-flex;align-items:center;gap:5px}
+  #sst:not(:empty)::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+
+  /* Summary strip */
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:18px 20px 4px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 12px 18px;box-shadow:var(--shadow);
+    cursor:pointer;text-decoration:none;color:var(--text);position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+  .stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+  .stat::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent,var(--blue))}
+  .stat .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600}
+  .stat .v{font-size:22px;font-weight:750;margin-top:2px;letter-spacing:-.01em}
+  .stat .s{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Layout */
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px 20px 40px;align-items:start}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);
+    position:relative;scroll-margin-top:80px;transition:box-shadow .2s}
+  section:hover{box-shadow:var(--shadow-h)}
+  section::before{content:"";position:absolute;left:16px;right:16px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--accent,var(--blue))}
+  section.full{grid-column:1/-1}
+  h2{margin:2px 0 12px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  h2 .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;
+    background:color-mix(in srgb,var(--accent,var(--blue)) 15%,transparent)}
+  .cnt{font-weight:600;font-size:11.5px;color:var(--accent,var(--blue));margin-left:auto;padding:2px 8px;border-radius:99px;
+    background:color-mix(in srgb,var(--accent,var(--blue)) 12%,transparent)}
+  .cnt:empty{display:none}
+  .a-red{--accent:var(--red)}.a-blue{--accent:var(--blue)}.a-amber{--accent:var(--amber)}
+  .a-violet{--accent:var(--violet)}.a-teal{--accent:var(--teal)}.a-pink{--accent:var(--pink)}.a-green{--accent:var(--green)}
+
+  /* Forms */
   form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-  input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
-  input[type=text]{flex:1;min-width:140px}
-  input[type=number]{width:100px}
-  button{cursor:pointer}
-  button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  input,select,button,textarea{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;
+    background:var(--card2);color:var(--text);transition:border-color .15s,box-shadow .15s,background .15s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent,var(--blue));
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,var(--blue)) 22%,transparent);background:var(--card)}
+  input[type=text]{flex:1;min-width:120px}
+  input[type=number]{width:96px}
+  textarea{resize:vertical}
+  button{cursor:pointer;background:var(--card)}
+  button:hover{border-color:var(--mute)}
+  button.primary{background:linear-gradient(135deg,var(--accent,var(--blue)),color-mix(in srgb,var(--accent,var(--blue)) 70%,#000));
+    color:#fff;border-color:transparent;font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+
+  /* Lists */
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;align-items:center;gap:8px;padding:8px 4px;border-top:1px solid var(--line)}
-  li .t{flex:1}
+  li{display:flex;align-items:center;gap:8px;padding:9px 6px;border-top:1px solid var(--line);animation:pop .22s ease both}
+  li .t{flex:1;min-width:0}
   li .m{color:var(--mute);font-size:12.5px}
   li.done .t{text-decoration:line-through;color:var(--mute)}
-  .tag{font-size:11px;padding:1px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+  #bl li:not(.mh):hover{background:var(--card2);border-radius:9px}
+  li.mh{justify-content:space-between;margin-top:14px;padding:6px 10px;border-top:none;border-radius:9px;
+    background:var(--card2);color:var(--text);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;animation:none}
+  li.mh:first-child{margin-top:0}
+  li.mh span:last-child{color:var(--accent,var(--blue))}
+  .empty{color:var(--mute);padding:14px 0;text-align:center;font-size:13.5px}
+  .x{border:none;background:none;color:var(--mute);padding:3px 7px;border-radius:7px}
+  .x:hover{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent,var(--blue));cursor:pointer;padding:0}
+
+  /* Tags */
+  .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
   .urgent{background:var(--red)}.normal{background:var(--blue)}
   .overdue{background:var(--red)}.soon{background:var(--amber)}.later{background:var(--green)}
-  .x{border:none;background:none;color:var(--mute);padding:2px 6px}
-  .tabs button.on{background:var(--text);color:var(--bg)}
-  .empty{color:var(--mute);padding:8px 0}
-  li.mh{justify-content:space-between;margin-top:14px;padding:6px 8px;border-top:none;border-radius:6px;
-    background:var(--bg);color:var(--text);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
-  li.mh:first-child{margin-top:0}
-  section.full{grid-column:1/-1}
-  .cnt{font-weight:400;font-size:13px;color:var(--mute)}
-  textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);resize:vertical}
+  .od{color:var(--red);font-weight:600}
+
+  /* Task cards: drag between the two task sections */
+  .cards{min-height:80px;padding:4px;border:2px dashed transparent;border-radius:12px;transition:border-color .15s,background .15s}
+  .cards.over{border-color:var(--accent,var(--blue));background:color-mix(in srgb,var(--accent,var(--blue)) 7%,transparent)}
+  .cards li{border:1px solid var(--line);border-left:4px solid var(--accent,var(--blue));border-radius:11px;margin:0 0 8px;
+    padding:10px;background:var(--card);box-shadow:0 1px 2px rgba(20,30,60,.05);cursor:grab;transition:transform .12s,box-shadow .12s}
+  .cards li:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+  .cards li:active{cursor:grabbing}
+  .cards li.dragging{opacity:.45;transform:rotate(1deg)}
+  .cards li.done{opacity:.55;border-left-color:var(--line)}
+  .cards .empty{padding:22px 0}
+
+  /* 0% APR */
   #al-list{overflow-x:auto}
   .ag{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:0;font-size:13.5px}
-  .ag>div{padding:7px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px}
-  .ag>.ah{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;background:var(--bg);color:var(--text)}
-  #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
-  .note{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--text)}
+  .ag>div{padding:9px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px}
+  .ag>.ah{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:var(--card2);color:var(--mute);border-bottom:none}
+  .ag>.ah:first-child{border-radius:9px 0 0 9px}.ag>.ah:nth-child(3){border-radius:0 9px 9px 0}
+
+  /* Notes */
+  #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);animation:pop .22s ease both;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent,var(--amber)) 9%,var(--card)),var(--card))}
   .note .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .note .nb{white-space:pre-wrap;font-size:13.5px}
-  /* Task cards: drag between the two task sections */
-  .cards{min-height:70px;padding:6px;border:2px dashed transparent;border-radius:8px;transition:border-color .15s,background .15s}
-  .cards.over{border-color:var(--blue);background:var(--bg)}
-  .cards li{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:10px;background:var(--card);
-    box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:grab}
-  .cards li:active{cursor:grabbing}
-  .cards li.dragging{opacity:.45}
-  .cards li.done{opacity:.6}
-  .cards .empty{text-align:center;padding:18px 0}
-  .od{color:var(--red)}
+
+  /* Documents */
   #dl{overflow-x:auto}
-  .dg{display:grid;gap:4px;align-items:stretch;min-width:max-content;font-size:12.5px}
-  .dh{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;background:var(--bg);color:var(--text);border-radius:5px}
-  .dk{font-weight:600;padding:0 6px;display:flex;align-items:center}
-  .dc{border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--card);height:100%;
+  .dg{display:grid;gap:5px;align-items:stretch;min-width:max-content;font-size:12.5px}
+  .dh{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:5px 9px;background:var(--card2);color:var(--mute);border-radius:8px}
+  .dk{font-weight:650;padding:0 6px;display:flex;align-items:center}
+  .dc{border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:var(--card);height:100%;
     display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
-  .dg>div>.dc+.dc{margin-top:4px}
+  .dg>div>.dc+.dc{margin-top:5px}
   .dc .tag{font-size:10.5px}
-  .de{color:var(--mute);justify-content:center;border-style:dashed}
-  .tools button{font-size:13px}
+  .de{color:var(--mute);justify-content:center;border-style:dashed;background:transparent}
+
+  @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+  @media(max-width:700px){header{padding:10px 12px}nav.jump{order:3;flex-basis:100%}.summary,main{padding-left:12px;padding-right:12px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>My Tasks &amp; Bills</h1>
+  <h1><span class="logo">✓</span>My Tasks &amp; Bills</h1>
+  <nav class="jump">
+    <a href="#s-urgent">⚡ Today</a><a href="#s-pending">📋 Pending</a><a href="#s-bills">💳 Bills</a>
+    <a href="#s-apr">🏷️ 0% APR</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
+  </nav>
   <div class="tools">
     <span id="sst" class="m" style="color:var(--mute);font-size:12.5px;margin-right:6px"></span>
     <button id="sync">Sync</button>
@@ -78,9 +157,10 @@
     <input type="file" id="file" accept="application/json" hidden>
   </div>
 </header>
+<div class="summary" id="sum"></div>
 <main>
-  <section>
-    <h2>Today's Tasks (Urgent) <span id="tuc" class="cnt"></span></h2>
+  <section id="s-urgent" class="a-red">
+    <h2><span class="ic">⚡</span>Today's Tasks (Urgent) <span id="tuc" class="cnt"></span></h2>
     <form class="tf" data-p="urgent">
       <input type="text" placeholder="New urgent task" required>
       <input type="date" title="Due date (optional)">
@@ -88,8 +168,8 @@
     </form>
     <ul id="tlu" class="cards" data-drop="urgent"></ul>
   </section>
-  <section>
-    <h2>Total Tasks Pending <span id="tnc" class="cnt"></span></h2>
+  <section id="s-pending" class="a-blue">
+    <h2><span class="ic">📋</span>Total Tasks Pending <span id="tnc" class="cnt"></span></h2>
     <form class="tf" data-p="normal">
       <input type="text" placeholder="New task" required>
       <input type="date" title="Due date (optional)">
@@ -97,8 +177,8 @@
     </form>
     <ul id="tln" class="cards" data-drop="normal"></ul>
   </section>
-  <section>
-    <h2>Bills to pay</h2>
+  <section id="s-bills" class="a-violet">
+    <h2><span class="ic">💳</span>Bills to pay</h2>
     <form id="bf">
       <input type="text" id="bn" placeholder="Bill name (e.g. Electricity)" required>
       <input type="number" id="ba" placeholder="Amount" min="0" step="0.01">
@@ -108,8 +188,8 @@
     </form>
     <ul id="bl"></ul>
   </section>
-  <section>
-    <h2>0% APR expiry</h2>
+  <section id="s-apr" class="a-teal">
+    <h2><span class="ic">🏷️</span>0% APR expiry</h2>
     <form id="af">
       <input type="text" id="an" placeholder="Card (e.g. Citi Diamond Preferred - 1343)" required>
       <input type="date" id="ae" required title="0% APR ends">
@@ -117,8 +197,8 @@
     </form>
     <div id="al-list"></div>
   </section>
-  <section class="full">
-    <h2>Notes</h2>
+  <section id="s-notes" class="full a-amber">
+    <h2><span class="ic">📝</span>Notes</h2>
     <form id="nf" style="flex-direction:column;align-items:stretch">
       <input type="text" id="nh" placeholder="Title" required>
       <textarea id="nb" rows="3" placeholder="Note" required></textarea>
@@ -126,8 +206,8 @@
     </form>
     <div id="nl"></div>
   </section>
-  <section class="full">
-    <h2>Document expiry dates</h2>
+  <section id="s-docs" class="full a-pink">
+    <h2><span class="ic">🛂</span>Document expiry dates</h2>
     <form id="df">
       <input type="text" id="dw" placeholder="Person" required style="flex:0 1 120px;min-width:90px">
       <input type="text" id="dn" placeholder="Document (e.g. Passport)" required>
@@ -201,8 +281,8 @@ function render(){
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
   $("#tlu").innerHTML=tu.length?tu.map(row).join(""):'<div class="empty">Nothing urgent today.</div>';
   $("#tln").innerHTML=tn.length?tn.map(row).join(""):'<div class="empty">Nothing pending.</div>';
-  $("#tuc").textContent=`(${tu.filter(x=>!x.done).length} open)`;
-  $("#tnc").textContent=`(${tn.filter(x=>!x.done).length} open)`;
+  $("#tuc").textContent=`${tu.filter(x=>!x.done).length} open`;
+  $("#tnc").textContent=`${tn.filter(x=>!x.done).length} open`;
   const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
   const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   const ym=s=>s.slice(0,7);
@@ -290,6 +370,28 @@ const addHash=location.hash;
     S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes),apr:merge(S.apr,j.apr)};localStorage.setItem(KEY,JSON.stringify(S));
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
+// Summary strip: one card per section with the number that matters most. Click jumps to the section.
+function summary(){
+  const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const open=S.tasks.filter(x=>!x.done),ur=open.filter(x=>x.p==="urgent");
+  const t0=new Date(),ym=t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0");
+  const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
+  const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
+  const na=[...S.apr].filter(x=>days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
+  const dd=S.docs.filter(x=>!x.ref),exp=dd.filter(x=>days(x.d)<0);
+  const nd=dd.filter(x=>days(x.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  const short=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+  const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
+  $("#sum").innerHTML=
+    card("#s-urgent","a-red","Urgent today",ur.length,ur[0]?esc(ur[0].t):"Nothing urgent")+
+    card("#s-pending","a-blue","Tasks pending",open.length-ur.length,`${S.tasks.filter(x=>x.done).length} done`)+
+    card("#s-bills","a-violet","Due this month",money(month.reduce((t,b)=>t+(b.a||0),0)),
+      over.length?`<span class="od">${over.length} overdue</span>`:nb?`Next: ${esc(nb.n)} · ${short(nb.due)}`:"No bills")+
+    card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards")+
+    card("#s-docs","a-pink","Next document expiry",nd?short(nd.d):"—",
+      exp.length?`<span class="od">${exp.length} expired</span>`:nd?`${esc(nd.w)} · ${esc(nd.n)}`:"No documents");
+}
+const _render=render;render=function(){_render();summary()};
 render();
 if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
 </script>
