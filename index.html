@@ -36,6 +36,11 @@
   li.mh:first-child{margin-top:0}
   section.full{grid-column:1/-1}
   .cnt{font-weight:400;font-size:13px;color:var(--mute)}
+  textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);resize:vertical}
+  #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  .note{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);color:var(--text)}
+  .note .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .note .nb{white-space:pre-wrap;font-size:13.5px}
   /* Task cards: drag between the two task sections */
   .cards{min-height:70px;padding:6px;border:2px dashed transparent;border-radius:8px;transition:border-color .15s,background .15s}
   .cards.over{border-color:var(--blue);background:var(--bg)}
@@ -100,6 +105,15 @@
     <ul id="bl"></ul>
   </section>
   <section class="full">
+    <h2>Notes</h2>
+    <form id="nf" style="flex-direction:column;align-items:stretch">
+      <input type="text" id="nh" placeholder="Title" required>
+      <textarea id="nb" rows="3" placeholder="Note" required></textarea>
+      <button class="primary" style="align-self:flex-end">Add note</button>
+    </form>
+    <div id="nl"></div>
+  </section>
+  <section class="full">
     <h2>Document expiry dates</h2>
     <form id="df">
       <input type="text" id="dw" placeholder="Person" required style="flex:0 1 120px;min-width:90px">
@@ -112,7 +126,7 @@
 </main>
 <script>
 const KEY="tasks-bills-v1";
-const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[]});
+const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[]});
 let S=N(JSON.parse(localStorage.getItem(KEY)||"null"));
 let filter="pending";
 const $=s=>document.querySelector(s);
@@ -133,7 +147,7 @@ async function pull(first){
   try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
     const j=await r.json();sha=j.sha;const remote=N(JSON.parse(b64d(j.content)));
     // First connect on a device: keep anything only in this browser, then upload the result.
-    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs)}:remote;
+    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes)}:remote;
     localStorage.setItem(KEY,JSON.stringify(S));render();st("Synced");if(first)push();
   }catch(e){st("Sync failed ("+e.message+")")}}
 async function push(){
@@ -209,8 +223,15 @@ function render(){
     ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
       return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc de">—</div>'}).join("")).join("")}</div>`
     :'<div class="empty">No documents added.</div>';
+  // Notes: free-text reminders, newest edit first.
+  $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>
+    `<div class="note"><div class="nh"><b>${esc(x.h)}</b><button class="x" data-nd="${x.id}" title="Delete">✕</button></div>
+     <div class="nb">${esc(x.b)}</div>${x.u?`<div class="m">Updated ${fmt(x.u)}</div>`:""}</div>`).join("")
+    :'<div class="empty">No notes yet.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
+$("#nf").onsubmit=e=>{e.preventDefault();const t=new Date(),u=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+  S.notes.push({id:uid(),h:$("#nh").value.trim(),b:$("#nb").value.trim(),u});e.target.reset();save()};
 // Drag and drop task cards between Today's (urgent) and Total (normal).
 document.addEventListener("dragstart",e=>{const li=e.target.closest&&e.target.closest(".cards li[data-id]");if(!li)return;
   e.dataTransfer.setData("text/plain",li.dataset.id);e.dataTransfer.effectAllowed="move";li.classList.add("dragging")});
@@ -228,6 +249,7 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
   if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
+  if(d.nd&&confirm("Delete this note?")){S.notes=S.notes.filter(i=>i.id!==d.nd);save()}
   if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
   if(d.bp){const x=S.bills.find(i=>i.id===d.bp);
     if(x.r==="monthly")x.due=nextMonth(x.due);else S.bills=S.bills.filter(i=>i.id!==x.id);save()}
@@ -237,14 +259,14 @@ $("#imp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
   if(Array.isArray(j.tasks)&&Array.isArray(j.bills)){
     const merge=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>m.set(i.id,i));return[...m.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[]),notes:merge(S.notes,j.notes||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
 // One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
 const addHash=location.hash;
 (function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
   try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs)};localStorage.setItem(KEY,JSON.stringify(S));
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes)};localStorage.setItem(KEY,JSON.stringify(S));
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
 render();
