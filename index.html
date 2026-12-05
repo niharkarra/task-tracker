@@ -333,7 +333,7 @@ function render(){
     const n=days(x.d),st=x.ref?"ref":n<0?"exp":n<=183?"soon":"ok";
     const label=x.ref?"Reference date":n<0?"Expired "+span(n)+" ago":n===0?"Expires today":"Expires in "+span(n);
     const short=parse(x.d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-    const sub=x.n!==kind(x)?esc(x.n.replace(new RegExp("\\s*"+kind(x)+"\\s*","i"),"").replace(/^\(|\)$/g,"")):"";
+    const sub=x.n!==kind(x)?esc(x.n.replace(new RegExp("\\s*"+kind(x)+"\\s*","i"),"").replace(/\s*\(\s*/g," · ").replace(/\)/g,"").replace(/^ · /,"").trim()):"";
     return `<div class="dc d-${st}"><div class="dd1">${short}${sub?` <span class="dsub">${sub}</span>`:""}</div><div class="dd2">${label}</div></div>`};
   const pc=p=>{const xs=S.docs.filter(x=>x.w===p&&!x.na&&!x.ref&&x.d);
     const e=xs.filter(x=>days(x.d)<0).length,s=xs.filter(x=>{const n=days(x.d);return n>=0&&n<=183}).length;
