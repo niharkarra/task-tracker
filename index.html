@@ -111,6 +111,10 @@
   .cards li.dragging{opacity:.45;transform:rotate(1deg)}
   .cards li.done{opacity:.55;border-left-color:var(--line)}
   .cards .empty{padding:22px 0}
+  .cards li.gh{all:unset;display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--mute);padding:6px 4px 6px;margin-top:6px}
+  .cards li.gh:first-child{margin-top:0}
+  .cards li.gh-od{color:var(--red)}
 
   /* 0% APR */
   #al-list{overflow-x:auto}
@@ -279,8 +283,12 @@ function render(){
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
     <button class="x" data-td="${x.id}">✕</button></li>`;
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
-  $("#tlu").innerHTML=tu.length?tu.map(row).join(""):'<div class="empty">Nothing urgent today.</div>';
-  $("#tln").innerHTML=tn.length?tn.map(row).join(""):'<div class="empty">Nothing pending.</div>';
+  // Group cards under date headings: Overdue, Today, Tomorrow, each later date, No due date, Done.
+  const grp=x=>{if(x.done)return"Done";if(!x.due)return"No due date";const n=days(x.due);
+    return n<0?"Overdue":n===0?"Today":n===1?"Tomorrow":parse(x.due).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})};
+  const grouped=list=>{let last="";return list.map(x=>{const g=grp(x);const h=g!==last?`<li class="gh${g==="Overdue"?" gh-od":""}">${g}</li>`:"";last=g;return h+row(x)}).join("")};
+  $("#tlu").innerHTML=tu.length?grouped(tu):'<div class="empty">Nothing urgent today.</div>';
+  $("#tln").innerHTML=tn.length?grouped(tn):'<div class="empty">Nothing pending.</div>';
   $("#tuc").textContent=`${tu.filter(x=>!x.done).length} open`;
   $("#tnc").textContent=`${tn.filter(x=>!x.done).length} open`;
   const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
