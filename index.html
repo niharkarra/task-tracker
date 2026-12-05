@@ -314,7 +314,7 @@ function render(){
   const KINDS=["Passport","Visa","Driving License","Stamping","EAD","I-140"]; // same order as karnihar's sheet
   const kind=x=>KINDS.find(k=>x.n.toLowerCase().includes(k.toLowerCase()))||x.n;
   const kinds=[...KINDS.filter(k=>S.docs.some(x=>kind(x)===k)),...new Set(S.docs.map(kind).filter(k=>!KINDS.includes(k)))];
-  const cell=x=>{const n=days(x.d);
+  const cell=x=>{if(x.na)return '<div class="dc de">Not applicable</div>';const n=days(x.d);
     const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
       :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
     const short=parse(x.d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
@@ -386,7 +386,7 @@ function summary(){
   const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
   const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
   const na=[...S.apr].filter(x=>days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
-  const dd=S.docs.filter(x=>!x.ref),exp=dd.filter(x=>days(x.d)<0);
+  const dd=S.docs.filter(x=>!x.ref&&!x.na&&x.d),exp=dd.filter(x=>days(x.d)<0);
   const nd=dd.filter(x=>days(x.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
   const short=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
   const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
