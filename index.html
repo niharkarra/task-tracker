@@ -132,14 +132,26 @@
 
   /* Documents */
   #dl{overflow-x:auto}
-  .dg{display:grid;gap:5px;align-items:stretch;min-width:max-content;font-size:12.5px}
-  .dh{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:5px 9px;background:var(--card2);color:var(--mute);border-radius:8px}
-  .dk{font-weight:650;padding:0 6px;display:flex;align-items:center}
-  .dc{border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:var(--card);height:100%;
-    display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
-  .dg>div>.dc+.dc{margin-top:5px}
-  .dc .tag{font-size:10.5px}
-  .de{color:var(--mute);justify-content:center;border-style:dashed;background:transparent}
+  .dg{display:grid;gap:6px;align-items:stretch;min-width:max-content;font-size:13px}
+  .dh{font-weight:700;font-size:12px;letter-spacing:.02em;padding:7px 10px;background:var(--card2);color:var(--text);border-radius:9px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pb{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px}
+  .pb-ok{color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent)}
+  .pb-soon{color:var(--amber);background:color-mix(in srgb,var(--amber) 15%,transparent)}
+  .pb-exp{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+  .dk{font-weight:650;font-size:12.5px;padding:0 4px;display:flex;align-items:center;color:var(--mute)}
+  .dc{--s:var(--line);border:1px solid var(--line);border-left:4px solid var(--s);border-radius:9px;padding:6px 10px;height:100%;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--s) 9%,var(--card)),var(--card) 60%);color:var(--text);
+    display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
+  .dg>div>.dc+.dc{margin-top:6px}
+  .dd1{font-weight:600}
+  .dsub{font-weight:600;font-size:11px;color:var(--mute);margin-left:4px}
+  .dd2{font-size:11.5px;color:var(--s);font-weight:600}
+  .d-ok{--s:var(--green)}.d-soon{--s:var(--amber)}.d-exp{--s:var(--red)}.d-ref{--s:var(--mute)}
+  .dna{border:1px dashed var(--line);background:transparent;color:var(--mute);font-size:12px;align-items:center;opacity:.7}
+  .dlegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}
+  .dlegend span{display:inline-flex;align-items:center;gap:6px}
+  .dlegend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--s)}
 
   @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -314,15 +326,23 @@ function render(){
   const KINDS=["Passport","Visa","Driving License","Stamping","EAD","I-140"]; // same order as karnihar's sheet
   const kind=x=>KINDS.find(k=>x.n.toLowerCase().includes(k.toLowerCase()))||x.n;
   const kinds=[...KINDS.filter(k=>S.docs.some(x=>kind(x)===k)),...new Set(S.docs.map(kind).filter(k=>!KINDS.includes(k)))];
-  const cell=x=>{if(x.na)return '<div class="dc de">Not applicable</div>';const n=days(x.d);
-    const tag=x.ref?'<span class="tag" style="background:var(--mute)">reference date</span>'
-      :`<span class="tag ${n<0?"overdue":n<=183?"soon":"later"}">${n<0?"expired "+span(n)+" ago":n===0?"expires today":"in "+span(n)}</span>`;
+  // Each cell: a colored left edge for status (green OK, amber within 6 months, red expired, gray reference),
+  // the date, and a short status line. Not-applicable and missing cells stay quiet.
+  const cell=x=>{
+    if(x.na||!x.d)return '<div class="dc dna">N/A</div>';
+    const n=days(x.d),st=x.ref?"ref":n<0?"exp":n<=183?"soon":"ok";
+    const label=x.ref?"Reference date":n<0?"Expired "+span(n)+" ago":n===0?"Expires today":"Expires in "+span(n);
     const short=parse(x.d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-    return `<div class="dc"><span>${x.n!==kind(x)?`<b>${esc(x.n.replace(new RegExp("\\s*"+kind(x)+"\\s*","i"),""))}</b> `:""}${short}</span>${tag}</div>`};
-  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:105px repeat(${people.length},minmax(150px,1fr))">
-    <div class="dh"></div>${people.map(p=>`<div class="dh">${esc(p)}</div>`).join("")}
+    const sub=x.n!==kind(x)?esc(x.n.replace(new RegExp("\\s*"+kind(x)+"\\s*","i"),"").replace(/^\(|\)$/g,"")):"";
+    return `<div class="dc d-${st}"><div class="dd1">${short}${sub?` <span class="dsub">${sub}</span>`:""}</div><div class="dd2">${label}</div></div>`};
+  const pc=p=>{const xs=S.docs.filter(x=>x.w===p&&!x.na&&!x.ref&&x.d);
+    const e=xs.filter(x=>days(x.d)<0).length,s=xs.filter(x=>{const n=days(x.d);return n>=0&&n<=183}).length;
+    return e?`<span class="pb pb-exp">${e} expired</span>`:s?`<span class="pb pb-soon">${s} soon</span>`:`<span class="pb pb-ok">All good</span>`};
+  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:110px repeat(${people.length},minmax(150px,1fr))">
+    <div></div>${people.map(p=>`<div class="dh"><span>${esc(p)}</span>${pc(p)}</div>`).join("")}
     ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
-      return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc de">—</div>'}).join("")).join("")}</div>`
+      return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc dna">—</div>'}).join("")).join("")}</div>
+    <div class="dlegend"><span class="d-ok">OK</span><span class="d-soon">Within 6 months</span><span class="d-exp">Expired</span><span class="d-ref">Reference date</span></div>`
     :'<div class="empty">No documents added.</div>';
   // 0% APR expiry: card name and end date only, soonest first.
   $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
