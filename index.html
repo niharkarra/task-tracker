@@ -151,6 +151,28 @@
   .dna{border:none;background:transparent;color:var(--mute);font-size:11px;justify-content:center;opacity:.55}
   .dlegend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--mute)}
   #df{max-width:600px}
+  .collapsible{display:none}.collapsible.open{display:flex}
+  .addtog{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;color:var(--accent);font-weight:600;
+    background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:transparent}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2);animation:pop .22s ease both}
+  .ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .ph .pb{margin-left:auto}
+  .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+  .pn{font-weight:700;font-size:14.5px}.pcount{font-size:11.5px;color:var(--mute)}
+  .pr{--s:var(--green);display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;border-radius:9px;
+    background:var(--card);border:1px solid var(--line);transition:transform .12s,box-shadow .12s}
+  .pr:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+  .pi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px;flex:none;
+    background:color-mix(in srgb,var(--s) 14%,transparent)}
+  .pm{flex:1;min-width:0}
+  .pt{font-size:13px;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pd{font-size:12px;color:var(--mute)}
+  .bar{height:4px;border-radius:99px;background:var(--line);margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:var(--s)}
+  .ps{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;color:var(--s);
+    background:color-mix(in srgb,var(--s) 13%,transparent)}
+  .pr.d-exp{border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
   .dlegend span{display:inline-flex;align-items:center;gap:6px}
   .dlegend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--s)}
 
@@ -224,8 +246,9 @@
     <div id="nl"></div>
   </section>
   <section id="s-docs" class="full a-pink">
-    <h2><span class="ic">🛂</span>Document expiry dates</h2>
-    <form id="df">
+    <h2><span class="ic">🛂</span>Document expiry dates
+      <button type="button" id="dadd" class="addtog" onclick="document.getElementById('df').classList.toggle('open')">+ Add</button></h2>
+    <form id="df" class="collapsible">
       <input type="text" id="dw" placeholder="Person" required style="flex:0 1 120px;min-width:90px">
       <input type="text" id="dn" placeholder="Document (e.g. Passport)" required>
       <input type="date" id="dd" required>
@@ -339,11 +362,25 @@ function render(){
   const pc=p=>{const xs=S.docs.filter(x=>x.w===p&&!x.na&&!x.ref&&x.d);
     const e=xs.filter(x=>days(x.d)<0).length,s=xs.filter(x=>{const n=days(x.d);return n>=0&&n<=183}).length;
     return e?`<span class="pb pb-exp">${e} expired</span>`:s?`<span class="pb pb-soon">${s} soon</span>`:`<span class="pb pb-ok">All good</span>`};
-  $("#dl").innerHTML=S.docs.length?`<div class="dg" style="grid-template-columns:96px repeat(${people.length},minmax(150px,230px))">
-    <div></div>${people.map(p=>`<div class="dh"><span>${esc(p)}</span>${pc(p)}</div>`).join("")}
-    ${kinds.map(k=>`<div class="dk">${esc(k)}</div>`+people.map(p=>{const xs=S.docs.filter(x=>x.w===p&&kind(x)===k);
-      return xs.length?`<div>${xs.map(cell).join("")}</div>`:'<div class="dc dna">—</div>'}).join("")).join("")}</div>
-    <div class="dlegend"><span class="d-ok">OK</span><span class="d-soon">Within 6 months</span><span class="d-exp">Expired</span><span class="d-ref">Reference date</span></div>`
+  // One card per person listing only the documents they have (N/A rows are hidden).
+  // Rows sort: expired first, then soonest expiry, reference dates last. The bar fills as expiry approaches (5-year scale).
+  const ICON={"Passport":"🛂","Visa":"🇺🇸","Driving License":"🚗","Stamping":"🔖","EAD":"💼","I-140":"📄","I-94":"🧾"};
+  const COLORS=["#4f6ef7","#e2557f","#14a3a3","#8b5cf6","#e38a17"];
+  const docRow=x=>{const n=days(x.d),st=x.ref?"ref":n<0?"exp":n<=183?"soon":"ok",k=kind(x);
+    const label=x.ref?"Reference":n<0?"Expired":n===0?"Today":span(n)+" left";
+    const short=parse(x.d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    const sub=x.n!==k?esc(x.n.replace(new RegExp("\\s*"+k+"\\s*","i"),"").replace(/\s*\(\s*/g," · ").replace(/\)/g,"").replace(/^ · /,"").trim()):"";
+    const pct=x.ref?0:n<0?100:Math.max(4,Math.min(100,100-n/1826*100));
+    return `<div class="pr d-${st}"><span class="pi">${ICON[k]||"📄"}</span>
+      <div class="pm"><div class="pt"><b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""}</div>
+        <div class="pd">${short}</div>${x.ref?"":`<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
+      <span class="ps">${label}</span></div>`};
+  const dOrd=x=>x.ref?9e9:days(x.d);
+  $("#dl").innerHTML=S.docs.length?`<div class="pgrid">${people.map((p,i)=>{
+      const xs=S.docs.filter(x=>x.w===p&&!x.na&&x.d).sort((a,b)=>dOrd(a)-dOrd(b));
+      return `<div class="pcard"><div class="ph"><span class="av" style="background:${COLORS[i%COLORS.length]}">${esc(p[0]||"?")}</span>
+        <div><div class="pn">${esc(p)}</div><div class="pcount">${xs.length} document${xs.length===1?"":"s"}</div></div>${pc(p)}</div>
+        ${xs.map(docRow).join("")||'<div class="empty">No dates</div>'}</div>`}).join("")}</div>`
     :'<div class="empty">No documents added.</div>';
   // 0% APR expiry: card name and end date only, soonest first.
   $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
