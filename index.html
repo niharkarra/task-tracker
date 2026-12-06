@@ -160,6 +160,9 @@
   .dna{border:none;background:transparent;color:var(--mute);font-size:11px;justify-content:center;opacity:.55}
   .dlegend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--mute)}
   #df{max-width:600px}
+  .nosync{margin:14px 20px 0;padding:10px 14px;border-radius:12px;font-size:13.5px;color:var(--text);
+    background:color-mix(in srgb,var(--amber) 14%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 40%,var(--line))}
+  .nosync button{padding:3px 10px;font-weight:600;margin:0 2px}
   .collapsible{display:none}.collapsible.open{display:flex}
   .addtog{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;color:var(--accent);font-weight:600;
     background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:transparent}
@@ -235,6 +238,10 @@
     <input type="file" id="file" accept="application/json" hidden>
   </div>
 </header>
+<div id="nosync" class="nosync" hidden>
+  <b>Not connected to your data.</b> This browser or home-screen app has its own storage.
+  Tap <button type="button" onclick="document.getElementById('sync').click()">Sync</button> and paste your GitHub token to load your tasks and bills.
+</div>
 <div class="summary" id="sum"></div>
 <main>
   <section id="s-urgent" class="a-red">
@@ -332,7 +339,7 @@ async function push(){
   busy=false;if(again){again=false;push()}}
 $("#sync").onclick=()=>{
   if(cfg&&!confirm("Sync is on for "+cfg.repo+". Turn it off on this browser?"))return;
-  if(cfg){cfg=null;localStorage.removeItem(SK);st("");return}
+  if(cfg){cfg=null;localStorage.removeItem(SK);st("");render();return}
   const repo=prompt("Private data repo (owner/name):","niharkarra/task-tracker-data");if(!repo)return;
   const token=prompt("Fine-grained GitHub token for that repo only (Contents: read and write):");if(!token)return;
   cfg={repo:repo.trim(),token:token.trim()};localStorage.setItem(SK,JSON.stringify(cfg));pull(true)};
@@ -523,7 +530,7 @@ function summary(){
     card("#s-docs","a-pink","Next document expiry",nd?short(nd.d):"—",
       exp.length?`<span class="od">${exp.length} expired</span>`:nd?`${esc(nd.w)} · ${esc(nd.n)}`:"No documents");
 }
-const _render=render;render=function(){_render();summary()};
+const _render=render;render=function(){_render();summary();$("#nosync").hidden=!!cfg};
 render();
 if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
 </script>
