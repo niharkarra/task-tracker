@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Tasks & Bills</title>
+<!-- Install on a phone home screen: opens full-screen like an app -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tasks">
+<meta name="theme-color" content="#4f6ef7">
 <style>
   :root{
     --bg:#eef1f7;--bg2:#e4e8f2;--card:#ffffff;--card2:#f7f8fc;--text:#1a2133;--mute:#69728a;--line:#e3e7ef;
@@ -190,6 +199,18 @@
   .pd{font-size:12px;color:var(--text);white-space:nowrap}
   .bar{display:none}
   .ps{font-size:10.5px;padding:1px 7px}
+  .pe{padding:1px 5px;font-size:12px;opacity:0;transition:opacity .15s}.pr:hover .pe,.pe:focus{opacity:1}
+  @media(hover:none){.pe{opacity:1}}
+  /* Edit dialog */
+  dialog#edlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--card);color:var(--text);
+    box-shadow:var(--shadow-h);width:min(440px,92vw)}
+  dialog#edlg::backdrop{background:rgba(10,15,30,.35);backdrop-filter:blur(2px)}
+  #edform{display:flex;flex-direction:column;gap:10px;margin:0;padding:18px}
+  #edform h3{margin:0 0 2px;font-size:16px}
+  #edform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);font-weight:600}
+  #edform label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--text)}
+  #edform input:not([type=checkbox]),#edform select,#edform textarea{width:100%;color:var(--text)}
+  .edbtn{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
   a.vb{color:var(--blue);text-decoration:none}a.vb:hover{text-decoration:underline}a.vb .dsub{color:var(--blue)}
   .dlegend span{display:inline-flex;align-items:center;gap:6px}
   .dlegend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--s)}
@@ -275,6 +296,7 @@
     <div id="dl"></div>
   </section>
 </main>
+<dialog id="edlg"><form id="edform" method="dialog"></form></dialog>
 <script>
 const KEY="tasks-bills-v1";
 const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[],apr:(o&&o.apr)||[]});
@@ -335,7 +357,7 @@ function render(){
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
     <div class="t">${esc(x.t)}<div class="m">${due(x)}</div></div>
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
-    <button class="x" data-td="${x.id}">✕</button></li>`;
+    <button class="x" data-ed="task:${x.id}" title="Edit">✎</button><button class="x" data-td="${x.id}">✕</button></li>`;
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
   // Group cards under date headings: Overdue, Today, Tomorrow, each later date, No due date, Done.
   const grp=x=>{if(x.done)return"Done";if(!x.due)return"No due date";const n=days(x.due);
@@ -360,7 +382,7 @@ function render(){
     return head+`<li><div class="t">${esc(x.n)}${x.a?" · "+money(x.a):""}
       <div class="m">${fmt(x.due)} ${x.r==="monthly"?"· monthly":""}</div></div>
       <span class="tag ${c}">${label}</span>
-      <button data-bp="${x.id}">Paid</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
+      <button data-bp="${x.id}">Paid</button><button class="x" data-ed="bill:${x.id}" title="Edit">✎</button><button class="x" data-bd="${x.id}">✕</button></li>`}).join(""):'<div class="empty">No bills added.</div>';
   // Documents: a grid with one row per document type and one column per person, so the same
   // kind of document lines up across people (H1B Visa and H4 Visa share the Visa row). Amber = within 6 months.
   const people=[...new Set(S.docs.map(x=>x.w))];
@@ -394,7 +416,7 @@ function render(){
         ?`<a class="vb" href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" target="_blank" rel="noopener" title="Open the State Department Visa Bulletin (EB-3 dates)"><b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""} ↗</a>`
         :`<b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""}`}</div>
         <div class="pd">${short}</div>${x.ref?"":`<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
-      <span class="ps">${label}</span></div>`};
+      <span class="ps">${label}</span><button class="x pe" data-ed="doc:${x.id}" title="Edit">✎</button></div>`};
   const dOrd=x=>x.ref?9e9:days(x.d);
   $("#dl").innerHTML=S.docs.length?`<div class="pgrid">${people.map((p,i)=>{
       const xs=S.docs.filter(x=>x.w===p&&!x.na&&x.d).sort((a,b)=>dOrd(a)-dOrd(b));
@@ -406,11 +428,11 @@ function render(){
   $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
     [...S.apr].sort((a,b)=>a.end.localeCompare(b.end)).map(x=>
       `<div><b>${esc(x.n)}</b></div><div>${fmt(x.end)}</div>
-       <div><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
+       <div><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
   // Notes: free-text reminders, newest edit first.
   $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>
-    `<div class="note"><div class="nh"><b>${esc(x.h)}</b><button class="x" data-nd="${x.id}" title="Delete">✕</button></div>
+    `<div class="note"><div class="nh"><b>${esc(x.h)}</b><span><button class="x" data-ed="note:${x.id}" title="Edit">✎</button><button class="x" data-nd="${x.id}" title="Delete">✕</button></span></div>
      <div class="nb">${esc(x.b)}</div>${x.u?`<div class="m">Updated ${fmt(x.u)}</div>`:""}</div>`).join("")
     :'<div class="empty">No notes yet.</div>';
 }
@@ -431,7 +453,31 @@ document.querySelectorAll(".cards").forEach(z=>{
 document.querySelectorAll(".tf").forEach(f=>f.onsubmit=e=>{e.preventDefault();const[t,d]=f.querySelectorAll("input");
   S.tasks.push({id:uid(),t:t.value.trim(),p:f.dataset.p,due:d.value,done:false});f.reset();save()});
 $("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
+// Edit in place: a small dialog with the item's fields. Saves through save(), so sync works as usual.
+const EDIT={
+  task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]]]},
+  bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
+  apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
+  doc:{list:"docs",f:[["w","Person","text"],["n","Document","text"],["d","Date","date"],["ref","Reference date (no expiry)","check"],["na","Not applicable","check"]]},
+  note:{list:"notes",f:[["h","Title","text"],["b","Note","area"]]}};
+function openEdit(type,id){
+  const cfg=EDIT[type],x=S[cfg.list].find(i=>i.id===id);if(!x)return;
+  const dlg=$("#edlg"),form=$("#edform");
+  form.innerHTML=`<h3>Edit</h3>`+cfg.f.map(([k,l,t])=>{const v=x[k]??"";
+    if(Array.isArray(t))return `<label>${l}<select name="${k}">${t.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select></label>`;
+    if(t==="check")return `<label class="ck"><input type="checkbox" name="${k}" ${v?"checked":""}> ${l}</label>`;
+    if(t==="area")return `<label>${l}<textarea name="${k}" rows="8">${esc(String(v))}</textarea></label>`;
+    return `<label>${l}<input name="${k}" type="${t}" ${t==="number"?'step="0.01"':""} value="${esc(String(v))}"></label>`}).join("")+
+    `<div class="edbtn"><button type="button" id="edcancel">Cancel</button><button class="primary">Save</button></div>`;
+  form.onsubmit=e=>{e.preventDefault();cfg.f.forEach(([k,,t])=>{const el=form.elements[k];
+      if(t==="check"){if(el.checked)x[k]=true;else delete x[k]}
+      else x[k]=t==="number"?(parseFloat(el.value)||0):el.value.trim()});
+    if(type==="note"){const n=new Date();x.u=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+    dlg.close();save()};
+  $("#edcancel").onclick=()=>dlg.close();
+  dlg.showModal();form.elements[0].focus()}
 document.addEventListener("click",e=>{const d=e.target.dataset;
+  if(d.ed){const[t,i]=d.ed.split(":");openEdit(t,i);return}
   if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
