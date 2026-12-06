@@ -190,6 +190,7 @@
   .pd{font-size:12px;color:var(--text);white-space:nowrap}
   .bar{display:none}
   .ps{font-size:10.5px;padding:1px 7px}
+  a.vb{color:var(--blue);text-decoration:none}a.vb:hover{text-decoration:underline}a.vb .dsub{color:var(--blue)}
   .dlegend span{display:inline-flex;align-items:center;gap:6px}
   .dlegend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--s)}
 
@@ -389,7 +390,9 @@ function render(){
     const sub=x.n!==k?esc(x.n.replace(new RegExp("\\s*"+k+"\\s*","i"),"").replace(/\s*\(\s*/g," · ").replace(/\)/g,"").replace(/^ · /,"").trim()):"";
     const pct=x.ref?0:n<0?100:Math.max(4,Math.min(100,100-n/1826*100));
     return `<div class="pr d-${st}"><span class="pi">${ICON[k]||"📄"}</span>
-      <div class="pm"><div class="pt"><b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""}</div>
+      <div class="pm"><div class="pt">${k==="I-140"
+        ?`<a class="vb" href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" target="_blank" rel="noopener" title="Open the State Department Visa Bulletin (EB-3 dates)"><b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""} ↗</a>`
+        :`<b>${esc(k)}</b>${sub?`<span class="dsub">${sub}</span>`:""}`}</div>
         <div class="pd">${short}</div>${x.ref?"":`<div class="bar"><i style="width:${pct}%"></i></div>`}</div>
       <span class="ps">${label}</span></div>`};
   const dOrd=x=>x.ref?9e9:days(x.d);
