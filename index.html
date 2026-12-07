@@ -245,6 +245,9 @@
   .pcard{border-radius:12px}
   /* Total Tasks Pending: full-width row of small tiles instead of a tall column.
      Today's, Bills and 0% APR share the top row; Pending, Notes and Documents follow. */
+  main{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}
   #s-pending{grid-column:1/-1;order:1}
   #s-notes{order:2}#s-docs{order:3}
   #s-pending form{max-width:560px}
