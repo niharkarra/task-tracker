@@ -163,6 +163,85 @@
   .nosync{margin:14px 20px 0;padding:10px 14px;border-radius:12px;font-size:13.5px;color:var(--text);
     background:color-mix(in srgb,var(--amber) 14%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 40%,var(--line))}
   .nosync button{padding:3px 10px;font-weight:600;margin:0 2px}
+
+  /* ===== EB-1A tracker look (niharkarra.github.io/eb1a-tracker) =====
+     Same palette, gradient header, drifting aurora background, frosted cards,
+     pill buttons and gradient section markers. Layout and behavior are unchanged. */
+  :root{
+    --bg:#f4f6fb;--card:#ffffff;--card2:#f8f9fc;--text:#111827;--mute:#5b6475;--line:#e3e7ef;
+    --blue:#4f46e5;--teal:#0ea5e9;--violet:#7c3aed;--green:#16a34a;--amber:#f59e0b;--red:#dc2626;--pink:#db2777;
+    --shadow:0 1px 2px rgb(16 24 40 / .06),0 1px 3px rgb(16 24 40 / .08);
+    --shadow-h:0 6px 16px rgb(16 24 40 / .08),0 2px 6px rgb(16 24 40 / .06);
+    --r:14px;--aur-a:.45;--grid-dot:rgb(79 70 229 / .12)}
+  @media(prefers-color-scheme:dark){:root{
+    --bg:#0d1117;--card:#161b24;--card2:#1b2230;--text:#e8ecf3;--mute:#9aa5b8;--line:#2a3342;
+    --blue:#8b84ff;--teal:#38bdf8;--violet:#a78bfa;--green:#22c55e;--amber:#f59e0b;--red:#f87171;--pink:#f472b6;
+    --shadow:0 1px 2px rgb(0 0 0 / .4);--shadow-h:0 8px 20px rgb(0 0 0 / .45);--aur-a:.30;--grid-dot:rgb(165 180 252 / .08)}}
+  html{font-size:93.75%}
+  body{font:14.5px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;
+    background:linear-gradient(180deg,color-mix(in srgb,#4f46e5 16%,var(--bg)) 0,color-mix(in srgb,#4f46e5 16%,var(--bg)) 300px,var(--bg) 900px) no-repeat,var(--bg)}
+  body::before{content:"";position:fixed;inset:-20vmax;z-index:-2;pointer-events:none;opacity:var(--aur-a);
+    background:radial-gradient(38vmax 30vmax at 12% 18%,#6366f1,transparent 70%),radial-gradient(34vmax 28vmax at 88% 30%,#06b6d4,transparent 70%),
+      radial-gradient(36vmax 30vmax at 30% 82%,#a855f7,transparent 70%),radial-gradient(30vmax 26vmax at 82% 88%,#ec4899,transparent 72%),
+      radial-gradient(26vmax 22vmax at 55% 50%,#22d3ee,transparent 70%);
+    filter:blur(40px) saturate(1.15);animation:aurora 38s ease-in-out infinite alternate;will-change:transform}
+  @keyframes aurora{0%{transform:translate3d(0,0,0) rotate(0) scale(1)}33%{transform:translate3d(4vmax,-3vmax,0) rotate(8deg) scale(1.06)}
+    66%{transform:translate3d(-3vmax,4vmax,0) rotate(-6deg) scale(.97)}100%{transform:translate3d(2vmax,2vmax,0) rotate(4deg) scale(1.04)}}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(var(--grid-dot) 1px,transparent 1.4px);background-size:22px 22px;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent)}
+
+  /* Header = EB-1A hero: indigo -> sky gradient, white text, glass pills */
+  header{background:linear-gradient(135deg,#312e81 0%,#4f46e5 45%,#0ea5e9 100%);color:#fff;border-bottom:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 6px 20px rgb(49 46 129 / .25);padding:14px 20px}
+  h1{font-size:clamp(1.25rem,2.4vw,1.6rem);letter-spacing:-.02em;color:#fff}
+  h1 .logo{background:rgb(255 255 255 / .18);border:1px solid rgb(255 255 255 / .35)}
+  nav.jump a,header .tools button{color:#fff;background:rgb(255 255 255 / .14);border:1px solid rgb(255 255 255 / .28);
+    border-radius:999px;font-weight:600;font-size:.85rem;padding:5px 11px;backdrop-filter:blur(6px)}
+  nav.jump a:hover,header .tools button:hover{background:rgb(255 255 255 / .26);border-color:rgb(255 255 255 / .45)}
+  header #sst{color:rgb(255 255 255 / .85)!important}
+  header #sst:not(:empty)::before{background:#4ade80}
+
+  /* Frosted cards with a left accent stripe, like the EB-1A criterion tiles */
+  .summary,main,.nosync{max-width:1600px;margin-left:auto;margin-right:auto}
+  .nosync{margin-top:14px}
+  main{gap:14px}
+  /* Compact card contents (EB-1A preference: small text, tight rows) */
+  .cards li,#bl li{font-size:13.5px;gap:6px}
+  .cards li{padding:8px 9px}
+  .cnt{white-space:nowrap}
+  button.x{padding:2px 6px;font-size:12px;background:none;border:none}
+  .cards .tag{font-size:10.5px;padding:2px 8px}
+  #bl li button[data-bp]{padding:3px 10px;font-size:12px}
+  #bl .tag{font-size:10.5px}
+  section,.stat{background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border:1px solid var(--line);box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s,border-color .2s}
+  section:hover{box-shadow:var(--shadow-h)}
+  .stat:hover{box-shadow:var(--shadow-h);transform:translateY(-2px)}
+  section{padding:16px 16px 16px 20px}
+  section::before{inset:0 auto 0 0;width:4px;height:auto;border-radius:var(--r) 0 0 var(--r);opacity:.9}
+  .stat .v{font-size:1.75rem}
+  h2{font-size:1rem;letter-spacing:-.01em}
+  h2 .ic{width:30px;height:30px;border-radius:10px;font-size:15px}
+
+  /* Pill buttons and soft inputs */
+  button{border-radius:999px;font-size:.88rem;padding:6px 13px;background:var(--card);transition:background .15s,transform .15s,box-shadow .15s}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent,var(--blue));border-color:var(--accent,var(--blue));font-weight:650}
+  button.x,.cards .tag,.ps,.pb,.cnt{border-radius:999px}
+  input,select,textarea{border-radius:10px;background:var(--card)}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent,var(--blue));outline-offset:2px}
+  .tag{font-weight:650}
+  .cards li,.pcard,.note{background:color-mix(in srgb,var(--card) 92%,transparent)}
+  .pcard{border-radius:12px}
+  @media print{body::before,body::after{display:none!important}header{background:none;color:#000;box-shadow:none}}
+  @media(max-width:700px){
+    header{padding:12px;position:static}
+    nav.jump a,header .tools button{font-size:.8rem;padding:4px 10px}
+    .summary{grid-template-columns:1fr 1fr;gap:8px}
+    .stat{padding:9px 11px 9px 14px}
+    .stat .k{font-size:10px}.stat .v{font-size:1.2rem}.stat .s{font-size:11.5px}
+    .stat:last-child:nth-child(odd){grid-column:1/-1}}
   .collapsible{display:none}.collapsible.open{display:flex}
   .addtog{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;color:var(--accent);font-weight:600;
     background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:transparent}
