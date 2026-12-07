@@ -447,7 +447,8 @@ function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setM
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
 // A task belongs in Today's Tasks when it is urgent, or open and due today or earlier.
-const dueNow=x=>x.p==="urgent"||(!x.done&&!!x.due&&days(x.due)<=0);
+// A task ticked off today stays in Today's (struck through) instead of jumping sections.
+const dueNow=x=>{if(x.p==="urgent")return true;if(!x.due)return false;const n=days(x.due);return n===0||(n<0&&!x.done)};
 function render(){
   // Today's = urgent tasks plus any open task due today or overdue (karnihar: "due today should come into urgent tasks always").
   // Drag a card between sections to change its priority. Closed tasks stay visible, struck through, at the bottom.
