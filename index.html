@@ -90,7 +90,7 @@
 
   /* Lists */
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;align-items:center;gap:8px;padding:9px 6px;border-top:1px solid var(--line);animation:pop .22s ease both}
+  li{display:flex;align-items:center;gap:8px;padding:9px 6px;border-top:1px solid var(--line)}
   li .t{flex:1;min-width:0}
   li .m{color:var(--mute);font-size:12.5px}
   li.done .t{text-decoration:line-through;color:var(--mute)}
@@ -134,7 +134,7 @@
 
   /* Notes */
   #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-  .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);animation:pop .22s ease both;
+  .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);
     background:linear-gradient(180deg,color-mix(in srgb,var(--accent,var(--amber)) 9%,var(--card)),var(--card))}
   .note .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .note .nb{white-space:pre-wrap;font-size:13.5px}
@@ -184,7 +184,7 @@
     background:radial-gradient(38vmax 30vmax at 12% 18%,#6366f1,transparent 70%),radial-gradient(34vmax 28vmax at 88% 30%,#06b6d4,transparent 70%),
       radial-gradient(36vmax 30vmax at 30% 82%,#a855f7,transparent 70%),radial-gradient(30vmax 26vmax at 82% 88%,#ec4899,transparent 72%),
       radial-gradient(26vmax 22vmax at 55% 50%,#22d3ee,transparent 70%);
-    filter:blur(40px) saturate(1.15);animation:aurora 38s ease-in-out infinite alternate;will-change:transform}
+    animation:aurora 38s ease-in-out infinite alternate;will-change:transform}
   @keyframes aurora{0%{transform:translate3d(0,0,0) rotate(0) scale(1)}33%{transform:translate3d(4vmax,-3vmax,0) rotate(8deg) scale(1.06)}
     66%{transform:translate3d(-3vmax,4vmax,0) rotate(-6deg) scale(.97)}100%{transform:translate3d(2vmax,2vmax,0) rotate(4deg) scale(1.04)}}
   body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -197,7 +197,7 @@
   h1{font-size:clamp(1.25rem,2.4vw,1.6rem);letter-spacing:-.02em;color:#fff}
   h1 .logo{background:rgb(255 255 255 / .18);border:1px solid rgb(255 255 255 / .35)}
   nav.jump a,header .tools button{color:#fff;background:rgb(255 255 255 / .14);border:1px solid rgb(255 255 255 / .28);
-    border-radius:999px;font-weight:600;font-size:.85rem;padding:5px 11px;backdrop-filter:blur(6px)}
+    border-radius:999px;font-weight:600;font-size:.85rem;padding:5px 11px}
   nav.jump a:hover,header .tools button:hover{background:rgb(255 255 255 / .26);border-color:rgb(255 255 255 / .45)}
   header #sst{color:rgb(255 255 255 / .85)!important}
   header #sst:not(:empty)::before{background:#4ade80}
@@ -214,7 +214,7 @@
   .cards .tag{font-size:10.5px;padding:2px 8px}
   #bl li button[data-bp]{padding:3px 10px;font-size:12px}
   #bl .tag{font-size:10.5px}
-  section,.stat{background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  section,.stat{background:color-mix(in srgb,var(--card) 92%,transparent);
     border:1px solid var(--line);box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s,border-color .2s}
   section:hover{box-shadow:var(--shadow-h)}
   .stat:hover{box-shadow:var(--shadow-h);transform:translateY(-2px)}
@@ -236,6 +236,7 @@
   .pcard{border-radius:12px}
   @media print{body::before,body::after{display:none!important}header{background:none;color:#000;box-shadow:none}}
   @media(max-width:700px){
+    body::before{animation:none}
     header{padding:12px;position:static}
     nav.jump a,header .tools button{font-size:.8rem;padding:4px 10px}
     .summary{grid-template-columns:1fr 1fr;gap:8px}
@@ -246,7 +247,7 @@
   .addtog{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;color:var(--accent);font-weight:600;
     background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:transparent}
   .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-  .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2);animation:pop .22s ease both}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)}
   .ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .ph .pb{margin-left:auto}
   .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
@@ -406,8 +407,10 @@ async function pull(first){
   try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
     const j=await r.json();sha=j.sha;const remote=N(JSON.parse(b64d(j.content)));
     // First connect on a device: keep anything only in this browser, then upload the result.
-    S=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr)}:remote;
-    localStorage.setItem(KEY,JSON.stringify(S));render();st("Synced");if(first)push();
+    const next=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr)}:remote;
+    // Only redraw when the synced data differs from what is already on screen.
+    const changed=JSON.stringify(next)!==JSON.stringify(S);S=next;
+    localStorage.setItem(KEY,JSON.stringify(S));if(changed)render();st("Synced");if(first&&changed)push();
   }catch(e){st("Sync failed ("+e.message+")")}}
 async function push(){
   if(!cfg||!sha)return;if(busy){again=true;return}busy=true;st("Saving…");
