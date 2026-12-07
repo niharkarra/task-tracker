@@ -479,7 +479,7 @@ function render(){
     return n<0&&!x.done?`<span class="od">Overdue · ${fmt(x.due)}</span>`:n===0&&!x.done?`<span class="od">Due today</span>`:"Due "+fmt(x.due)};
   const row=x=>`<li class="${x.done?"done":""}" draggable="true" data-id="${x.id}">
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
-    <div class="t">${esc(x.t)}<div class="m">${due(x)}</div></div>
+    <div class="t">${esc(x.t)}${x.due?`<div class="m">${due(x)}</div>`:""}</div>
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
     <button class="x" data-ed="task:${x.id}" title="Edit">✎</button><button class="x" data-td="${x.id}">✕</button></li>`;
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
