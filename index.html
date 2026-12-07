@@ -203,8 +203,17 @@
   header #sst:not(:empty)::before{background:#4ade80}
 
   /* Frosted cards with a left accent stripe, like the EB-1A criterion tiles */
-  .summary,main{max-width:1240px;margin-left:auto;margin-right:auto}
+  .summary,main,.nosync{max-width:1600px;margin-left:auto;margin-right:auto}
+  .nosync{margin-top:14px}
   main{gap:14px}
+  /* Compact card contents (EB-1A preference: small text, tight rows) */
+  .cards li,#bl li{font-size:13.5px;gap:6px}
+  .cards li{padding:8px 9px}
+  .cnt{white-space:nowrap}
+  button.x{padding:2px 6px;font-size:12px;background:none;border:none}
+  .cards .tag{font-size:10.5px;padding:2px 8px}
+  #bl li button[data-bp]{padding:3px 10px;font-size:12px}
+  #bl .tag{font-size:10.5px}
   section,.stat{background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
     border:1px solid var(--line);box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s,border-color .2s}
   section:hover{box-shadow:var(--shadow-h)}
