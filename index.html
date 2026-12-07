@@ -243,6 +243,19 @@
   .tag{font-weight:650}
   .cards li,.pcard,.note{background:color-mix(in srgb,var(--card) 92%,transparent)}
   .pcard{border-radius:12px}
+  /* Total Tasks Pending: full-width row of small tiles instead of a tall column.
+     Today's, Bills and 0% APR share the top row; Pending, Notes and Documents follow. */
+  #s-pending{grid-column:1/-1;order:1}
+  #s-notes{order:2}#s-docs{order:3}
+  #s-pending form{max-width:560px}
+  #tln{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-items:stretch;min-height:60px}
+  #tln li{margin:0;padding:7px 8px;font-size:12.5px;gap:6px;align-items:flex-start;height:100%}
+  #tln li .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+  #tln li .m{font-size:11px;margin-top:2px}
+  #tln li input[type=checkbox]{margin-top:1px;width:15px;height:15px}
+  #tln li .tag{font-size:9.5px;padding:1px 6px}
+  #tln li.gh{grid-column:1/-1;height:auto;padding:4px 2px 0;margin:2px 0 0}
+  #tln .empty{grid-column:1/-1}
   @media print{body::before,body::after{display:none!important}header{background:none;color:#000;box-shadow:none}}
   @media(max-width:700px){
     body::before{animation:none}
@@ -625,8 +638,6 @@ function summary(){
   const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
   const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
   const na=[...S.apr].filter(x=>days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
-  const dd=S.docs.filter(x=>!x.ref&&!x.na&&x.d),exp=dd.filter(x=>days(x.d)<0);
-  const nd=dd.filter(x=>days(x.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
   const short=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
   const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
   $("#sum").innerHTML=
@@ -634,9 +645,7 @@ function summary(){
     card("#s-pending","a-blue","Tasks pending",open.length-ur.length,`${S.tasks.filter(x=>x.done).length} done`)+
     card("#s-bills","a-violet","Due this month",money(month.reduce((t,b)=>t+(b.a||0),0)),
       over.length?`<span class="od">${over.length} overdue</span>`:nb?`Next: ${esc(nb.n)} · ${short(nb.due)}`:"No bills")+
-    card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards")+
-    card("#s-docs","a-pink","Next document expiry",nd?short(nd.d):"—",
-      exp.length?`<span class="od">${exp.length} expired</span>`:nd?`${esc(nd.w)} · ${esc(nd.n)}`:"No documents");
+    card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards");
 }
 const _render=render;render=function(){_render();summary();$("#nosync").hidden=!!cfg};
 render();
