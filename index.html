@@ -136,8 +136,17 @@
   #nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
   .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);
     background:linear-gradient(180deg,color-mix(in srgb,var(--accent,var(--amber)) 9%,var(--card)),var(--card))}
-  .note .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-  .note .nb{white-space:pre-wrap;font-size:13.5px}
+  #nl{align-items:start}
+  .note{padding:9px 12px}
+  .note .nh{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .note .nh b{font-size:13.5px}
+  .note .nu{font-size:11.5px;color:var(--mute);margin-left:auto;white-space:nowrap}
+  .note .na{display:flex}
+  .note .chev{width:8px;height:8px;flex:none;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);
+    transform:rotate(-45deg);transition:transform .2s;margin:0 2px}
+  .note.open .chev{transform:rotate(45deg)}
+  .note .np{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0 0 18px}
+  .note .nb{white-space:pre-wrap;font-size:13px;margin:8px 0 2px 18px;padding-top:8px;border-top:1px dashed var(--line)}
 
   /* Documents */
   #dl{overflow-x:auto}
@@ -363,8 +372,9 @@
     <div id="al-list"></div>
   </section>
   <section id="s-notes" class="full a-amber">
-    <h2><span class="ic">📝</span>Notes</h2>
-    <form id="nf" style="flex-direction:column;align-items:stretch">
+    <h2><span class="ic">📝</span>Notes
+      <button type="button" class="addtog" onclick="document.getElementById('nf').classList.toggle('open')">+ Add</button></h2>
+    <form id="nf" class="collapsible" style="flex-direction:column;align-items:stretch">
       <input type="text" id="nh" placeholder="Title" required>
       <textarea id="nb" rows="3" placeholder="Note" required></textarea>
       <button class="primary" style="align-self:flex-end">Add note</button>
@@ -520,9 +530,14 @@ function render(){
        <div><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
   // Notes: free-text reminders, newest edit first.
-  $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>
-    `<div class="note"><div class="nh"><b>${esc(x.h)}</b><span><button class="x" data-ed="note:${x.id}" title="Edit">✎</button><button class="x" data-nd="${x.id}" title="Delete">✕</button></span></div>
-     <div class="nb">${esc(x.b)}</div>${x.u?`<div class="m">Updated ${fmt(x.u)}</div>`:""}</div>`).join("")
+  // Collapsed by default: title, updated date and a one-line preview. Click the header to open.
+  // Open/closed state is kept per browser (not synced).
+  $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>{
+    const open=OPEN_NOTES.has(x.id),first=(x.b||"").split("\n").find(l=>l.trim())||"";
+    return `<div class="note${open?" open":""}"><div class="nh" data-nt="${x.id}" role="button" tabindex="0" aria-expanded="${open}">
+        <span class="chev"></span><b>${esc(x.h)}</b>${x.u?`<span class="nu">${fmt(x.u)}</span>`:""}
+        <span class="na"><button class="x" data-ed="note:${x.id}" title="Edit">✎</button><button class="x" data-nd="${x.id}" title="Delete">✕</button></span></div>
+      ${open?`<div class="nb">${esc(x.b)}</div>`:`<div class="np">${esc(first)}</div>`}</div>`}).join("")
     :'<div class="empty">No notes yet.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
@@ -565,8 +580,15 @@ function openEdit(type,id){
     dlg.close();save()};
   $("#edcancel").onclick=()=>dlg.close();
   dlg.showModal();form.elements[0].focus()}
+const OPEN_NOTES=new Set(JSON.parse(localStorage.getItem("open-notes")||"[]"));
+function toggleNote(id){OPEN_NOTES.has(id)?OPEN_NOTES.delete(id):OPEN_NOTES.add(id);
+  localStorage.setItem("open-notes",JSON.stringify([...OPEN_NOTES]));render()}
+document.addEventListener("keydown",e=>{const h=e.target.closest&&e.target.closest("[data-nt]");
+  if(h&&(e.key==="Enter"||e.key===" ")&&e.target===h){e.preventDefault();toggleNote(h.dataset.nt)}});
 document.addEventListener("click",e=>{const d=e.target.dataset;
   if(d.ed){const[t,i]=d.ed.split(":");openEdit(t,i);return}
+  const nh=e.target.closest&&e.target.closest("[data-nt]");
+  if(nh&&!e.target.closest("button")){toggleNote(nh.dataset.nt);return}
   if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
   if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
