@@ -245,13 +245,19 @@
   .pcard{border-radius:12px}
   /* Total Tasks Pending: full-width row of small tiles instead of a tall column.
      Today's, Bills and 0% APR share the top row; Pending, Notes and Documents follow. */
-  main{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}
-  #s-pending{grid-column:1/-1;order:1}
-  #s-notes{order:2}#s-docs{order:3}
+  /* Layout: Today's | Pending (2 columns wide, tiles) | Bills, with 0% APR under Bills.
+     Notes and Documents run full width below. */
+  main{grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-areas:"today pend pend bills" "today pend pend apr" "notes notes notes notes" "docs docs docs docs"}
+  #s-urgent{grid-area:today}#s-pending{grid-area:pend}#s-bills{grid-area:bills}#s-apr{grid-area:apr}
+  #s-notes{grid-area:notes}#s-docs{grid-area:docs}
+  #s-urgent,#s-pending{align-self:stretch}
+  @media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"today pend" "bills apr" "notes notes" "docs docs"}}
+  @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"today" "pend" "bills" "apr" "notes" "docs"}}
   #s-pending form{max-width:560px}
-  #tln{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-items:stretch;min-height:60px}
+  #tln{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-items:stretch;min-height:60px}
   #tln li{margin:0;padding:7px 8px;font-size:12.5px;gap:6px;align-items:flex-start;height:100%}
   #tln li .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
   #tln li .m{font-size:11px;margin-top:2px}
