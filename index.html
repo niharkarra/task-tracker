@@ -243,6 +243,27 @@
   .tag{font-weight:650}
   .cards li,.pcard,.note{background:color-mix(in srgb,var(--card) 92%,transparent)}
   .pcard{border-radius:12px}
+  /* Total Tasks Pending: full-width row of small tiles instead of a tall column.
+     Today's, Bills and 0% APR share the top row; Pending, Notes and Documents follow. */
+  main{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}
+  #s-pending{grid-column:1/-1;order:1}
+  #s-notes{order:2}#s-docs{order:3}
+  #s-pending form{max-width:560px}
+  #tln{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-items:stretch;min-height:60px}
+  #tln li{margin:0;padding:7px 8px;font-size:12.5px;gap:6px;align-items:flex-start;height:100%}
+  #tln li .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+  #tln li .m{font-size:11px;margin-top:2px}
+  #tln li input[type=checkbox]{margin-top:1px;width:15px;height:15px}
+  #tln li .tag{font-size:9.5px;padding:1px 6px}
+  #tln li.gh{grid-column:1/-1;height:auto;padding:4px 2px 0;margin:2px 0 0}
+  #tln .empty{grid-column:1/-1}
+  @media(max-width:640px){
+    #tln{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #tln li{flex-wrap:wrap;padding:6px 7px;font-size:12px}
+    #tln li .t{flex:1 1 calc(100% - 24px);-webkit-line-clamp:3}
+    #tln li .tag{margin-left:21px}}
   @media print{body::before,body::after{display:none!important}header{background:none;color:#000;box-shadow:none}}
   @media(max-width:700px){
     body::before{animation:none}
@@ -446,15 +467,19 @@ function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setM
   const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
+// A task belongs in Today's Tasks when it is urgent, or open and due today or earlier.
+// A task ticked off today stays in Today's (struck through) instead of jumping sections.
+const dueNow=x=>{if(x.p==="urgent")return true;if(!x.due)return false;const n=days(x.due);return n===0||(n<0&&!x.done)};
 function render(){
-  // Today's = urgent tasks. Drag a card between sections to move it. Closed tasks stay visible, struck through, at the bottom.
-  const isToday=x=>x.p==="urgent";
+  // Today's = urgent tasks plus any open task due today or overdue (karnihar: "due today should come into urgent tasks always").
+  // Drag a card between sections to change its priority. Closed tasks stay visible, struck through, at the bottom.
+  const isToday=dueNow;
   const ord=(a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||"9").localeCompare(b.due||"9");
   const due=x=>{if(!x.due)return"No due date";const n=days(x.due);
     return n<0&&!x.done?`<span class="od">Overdue · ${fmt(x.due)}</span>`:n===0&&!x.done?`<span class="od">Due today</span>`:"Due "+fmt(x.due)};
   const row=x=>`<li class="${x.done?"done":""}" draggable="true" data-id="${x.id}">
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
-    <div class="t">${esc(x.t)}<div class="m">${due(x)}</div></div>
+    <div class="t">${esc(x.t)}${x.due?`<div class="m">${due(x)}</div>`:""}</div>
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
     <button class="x" data-ed="task:${x.id}" title="Edit">✎</button><button class="x" data-td="${x.id}">✕</button></li>`;
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
@@ -616,13 +641,11 @@ const addHash=location.hash;
 // Summary strip: one card per section with the number that matters most. Click jumps to the section.
 function summary(){
   const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-  const open=S.tasks.filter(x=>!x.done),ur=open.filter(x=>x.p==="urgent");
+  const open=S.tasks.filter(x=>!x.done),ur=open.filter(dueNow);
   const t0=new Date(),ym=t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0");
   const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
   const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
   const na=[...S.apr].filter(x=>days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
-  const dd=S.docs.filter(x=>!x.ref&&!x.na&&x.d),exp=dd.filter(x=>days(x.d)<0);
-  const nd=dd.filter(x=>days(x.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
   const short=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
   const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
   $("#sum").innerHTML=
@@ -630,9 +653,7 @@ function summary(){
     card("#s-pending","a-blue","Tasks pending",open.length-ur.length,`${S.tasks.filter(x=>x.done).length} done`)+
     card("#s-bills","a-violet","Due this month",money(month.reduce((t,b)=>t+(b.a||0),0)),
       over.length?`<span class="od">${over.length} overdue</span>`:nb?`Next: ${esc(nb.n)} · ${short(nb.due)}`:"No bills")+
-    card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards")+
-    card("#s-docs","a-pink","Next document expiry",nd?short(nd.d):"—",
-      exp.length?`<span class="od">${exp.length} expired</span>`:nd?`${esc(nd.w)} · ${esc(nd.n)}`:"No documents");
+    card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards");
 }
 const _render=render;render=function(){_render();summary();$("#nosync").hidden=!!cfg};
 render();
