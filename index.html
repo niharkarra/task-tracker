@@ -261,7 +261,10 @@
   /* Full task text on each tile: the text gets the whole width, and the priority tag,
      edit and delete buttons sit on their own row under it. No line clamp. */
   #tln li{margin:0;padding:7px 8px;font-size:12.5px;gap:4px 6px;align-items:flex-start;height:100%;flex-wrap:wrap;align-content:space-between}
-  #tln li .t{flex:1 1 calc(100% - 24px);line-height:1.35;overflow-wrap:anywhere}
+  #tln li .t{flex:1 1 0;min-width:0;line-height:1.35;overflow-wrap:anywhere}
+  #tln li input[type=checkbox]{flex:none;margin:1px 0 0}
+  #tln li::after{content:"";flex-basis:100%;order:1}
+  #tln li .tag,#tln li .x{order:2}
   #tln li .tag{margin-left:21px;margin-right:auto}
   #tln li .x{padding:0 5px}
   #tln li .m{font-size:11px;margin-top:2px}
