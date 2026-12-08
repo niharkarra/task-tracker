@@ -138,6 +138,11 @@
     background:linear-gradient(180deg,color-mix(in srgb,var(--accent,var(--amber)) 9%,var(--card)),var(--card))}
   #nl{align-items:start}
   .note{padding:9px 12px}
+  @supports (grid-template-rows:subgrid){
+    #nl{align-items:stretch;row-gap:12px}
+    .note{display:grid;grid-row:span var(--rows,2);grid-template-rows:subgrid;row-gap:0;align-content:start}
+    .note .nb{display:contents}
+    .note.open .nh{padding-bottom:6px;margin-bottom:4px;border-bottom:1px dashed var(--line)}}
   .note .nh{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
   .note .nh b{font-size:13.5px}
   .note .nu{font-size:11.5px;color:var(--mute);margin-left:auto;white-space:nowrap}
@@ -625,7 +630,10 @@ function render(){
   // Open/closed state is kept per browser (not synced).
   $("#nl").innerHTML=S.notes.length?[...S.notes].sort((a,b)=>(b.u||"").localeCompare(a.u||"")).map(x=>{
     const open=OPEN_NOTES.has(x.id),first=(x.b||"").split("\n").find(l=>l.trim())||"";
-    return `<div class="note${open?" open":""}"><div class="nh" data-nt="${x.id}" role="button" tabindex="0" aria-expanded="${open}">
+    // Rows of open notes share the list's row tracks (CSS subgrid), so notes that use the same
+    // headings in the same order line up side by side, heading for heading.
+    const rows=1+(open?(x.b||"").split(/\n\s*\n/).filter(p=>p.trim()).length:1);
+    return `<div class="note${open?" open":""}" style="--rows:${rows}"><div class="nh" data-nt="${x.id}" role="button" tabindex="0" aria-expanded="${open}">
         <span class="chev"></span><b>${esc(x.h)}</b>${x.u?`<span class="nu">${fmt(x.u)}</span>`:""}
         <span class="na"><button class="x" data-ed="note:${x.id}" title="Edit">✎</button><button class="x" data-nd="${x.id}" title="Delete">✕</button></span></div>
       ${open?`<div class="nb">${noteHTML(x.b)}</div>`:`<div class="np">${esc(first)}</div>`}</div>`}).join("")
