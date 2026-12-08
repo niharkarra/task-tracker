@@ -266,14 +266,14 @@
   /* Layout: Today's | Pending (2 columns wide, tiles) | Bills, with 0% APR under Bills.
      Notes and Documents run full width below. */
   main{grid-template-columns:repeat(4,minmax(0,1fr));
-    grid-template-areas:"today pend pend bills" "today pend pend apr" "save save save save" "notes notes notes notes" "docs docs docs docs"}
-  #s-urgent{grid-area:today}#s-pending{grid-area:pend}#s-bills{grid-area:bills}#s-apr{grid-area:apr}
+    grid-template-areas:"today pend pend bills" "today pend pend apr" "today pend pend ret" "save save save save" "notes notes notes notes" "docs docs docs docs"}
+  #s-urgent{grid-area:today}#s-pending{grid-area:pend}#s-bills{grid-area:bills}#s-apr{grid-area:apr}#s-ret{grid-area:ret}
   #s-notes{grid-area:notes}#s-docs{grid-area:docs}#s-save{grid-area:save}
   #s-urgent,#s-pending{align-self:stretch}
   @media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-areas:"today pend" "bills apr" "save save" "notes notes" "docs docs"}}
+    grid-template-areas:"today pend" "bills apr" "ret ret" "save save" "notes notes" "docs docs"}}
   @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"today" "pend" "bills" "apr" "save" "notes" "docs"}}
+    grid-template-areas:"today" "pend" "bills" "apr" "ret" "save" "notes" "docs"}}
   #s-pending form{max-width:560px}
   #tln{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-items:stretch;min-height:60px}
   /* Full task text on each tile: the text gets the whole width, and the priority tag,
@@ -394,7 +394,7 @@
   <h1><span class="logo">✓</span>My Tasks &amp; Bills</h1>
   <nav class="jump">
     <a href="#s-urgent">⚡ Today</a><a href="#s-pending">📋 Pending</a><a href="#s-bills">💳 Bills</a>
-    <a href="#s-apr">🏷️ 0% APR</a><a href="#s-save">🎓 Savings</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
+    <a href="#s-apr">🏷️ 0% APR</a><a href="#s-ret">📦 Returns</a><a href="#s-save">🎓 Savings</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
   </nav>
   <div class="tools">
     <span id="sst" class="m" style="color:var(--mute);font-size:12.5px;margin-right:6px"></span>
@@ -448,6 +448,16 @@
     </form>
     <div id="al-list"></div>
   </section>
+  <section id="s-ret" class="a-amber">
+    <h2><span class="ic">📦</span>Return items <span id="rtc" class="cnt"></span></h2>
+    <form id="rf">
+      <input type="text" id="rn" placeholder="Item" required>
+      <input type="text" id="rs" placeholder="Store" required style="flex:0 1 110px;min-width:80px">
+      <input type="date" id="rd" required title="Return by">
+      <button class="primary">Add</button>
+    </form>
+    <ul id="rl"></ul>
+  </section>
   <section id="s-save" class="full a-green">
     <h2><span class="ic">🎓</span>Kids' savings
       <button type="button" class="addtog" onclick="document.getElementById('cf').classList.toggle('open')">+ Add contribution</button></h2>
@@ -487,7 +497,7 @@
 <dialog id="edlg"><form id="edform" method="dialog"></form></dialog>
 <script>
 const KEY="tasks-bills-v1";
-const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[],apr:(o&&o.apr)||[],accts:(o&&o.accts)||[],contribs:(o&&o.contribs)||[]});
+const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[],apr:(o&&o.apr)||[],accts:(o&&o.accts)||[],contribs:(o&&o.contribs)||[],returns:(o&&o.returns)||[]});
 let S=N(JSON.parse(localStorage.getItem(KEY)||"null"));
 let filter="pending";
 const $=s=>document.querySelector(s);
@@ -508,7 +518,7 @@ async function pull(first){
   try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
     const j=await r.json();sha=j.sha;const remote=N(JSON.parse(b64d(j.content)));
     // First connect on a device: keep anything only in this browser, then upload the result.
-    const next=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr),accts:mergeById(remote.accts,S.accts),contribs:mergeById(remote.contribs,S.contribs)}:remote;
+    const next=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr),accts:mergeById(remote.accts,S.accts),contribs:mergeById(remote.contribs,S.contribs),returns:mergeById(remote.returns,S.returns)}:remote;
     // Only redraw when the synced data differs from what is already on screen.
     const changed=JSON.stringify(next)!==JSON.stringify(S);S=next;
     localStorage.setItem(KEY,JSON.stringify(S));if(changed)render();st("Synced");if(first&&changed)push();
@@ -625,6 +635,19 @@ function render(){
       `<div><b>${esc(x.n)}</b></div><div>${fmt(x.end)}</div>
        <div><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
+  // Return items: item, store and return-by date, soonest first. Returned items stay struck through
+  // at the bottom with the date they went back (doneAt). Red = past the return window, amber = within 7 days.
+  const rOpen=S.returns.filter(x=>!x.doneAt).sort((a,b)=>a.by.localeCompare(b.by)),
+    rDone=S.returns.filter(x=>x.doneAt).sort((a,b)=>b.doneAt.localeCompare(a.doneAt));
+  const rRow=x=>{const n=days(x.by),done=!!x.doneAt;
+    const c=done?"later":n<0?"overdue":n<=7?"soon":"later",label=done?"returned":n<0?`${-n}d late`:n===0?"today":`${n}d left`;
+    return `<li class="${done?"done":""}"><div class="t">${esc(x.n)} · <span style="color:var(--mute)">${esc(x.s||"")}</span>
+      <div class="m">${done?"Returned "+fmt(x.doneAt):"Return by "+fmt(x.by)}</div></div>
+      <span class="tag ${c}">${label}</span>
+      <button data-rr="${x.id}">${done?"Undo":"Returned"}</button><button class="x" data-ed="ret:${x.id}" title="Edit">✎</button><button class="x" data-rx="${x.id}" title="Delete">✕</button></li>`};
+  $("#rl").innerHTML=S.returns.length?rOpen.map(rRow).join("")+(rDone.length?`<li class="mh"><span>Returned</span><span>${rDone.length}</span></li>`+rDone.map(rRow).join(""):"")
+    :'<div class="empty">Nothing to return.</div>';
+  $("#rtc").textContent=`${rOpen.length} open`;
   // Notes: free-text reminders, newest edit first.
   // Collapsed by default: title, updated date and a one-line preview. Click the header to open.
   // Open/closed state is kept per browser (not synced).
@@ -640,6 +663,7 @@ function render(){
     :'<div class="empty">No notes yet.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
+$("#rf").onsubmit=e=>{e.preventDefault();S.returns.push({id:uid(),n:$("#rn").value.trim(),s:$("#rs").value.trim(),by:$("#rd").value});e.target.reset();save()};
 $("#af").onsubmit=e=>{e.preventDefault();S.apr.push({id:uid(),n:$("#an").value.trim(),end:$("#ae").value});e.target.reset();save()};
 $("#nf").onsubmit=e=>{e.preventDefault();const t=new Date(),u=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
   S.notes.push({id:uid(),h:$("#nh").value.trim(),b:$("#nb").value.trim(),u});e.target.reset();save()};
@@ -661,6 +685,7 @@ const EDIT={
   task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"]]},
   bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
   apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
+  ret:{list:"returns",f:[["n","Item","text"],["s","Store","text"],["by","Return by","date"],["doneAt","Returned on (if returned)","date"]]},
   doc:{list:"docs",f:[["w","Person","text"],["n","Document","text"],["d","Date","date"],["ref","Reference date (no expiry)","check"],["na","Not applicable","check"]]},
   note:{list:"notes",f:[["h","Title","text"],["b","Note","area"]]},
   contrib:{list:"contribs",f:[["d","Date","date"],["a","Amount","number"],["by","From","text"],["pend","Planned (not paid yet)","check"],
@@ -710,6 +735,9 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
     if(x.done){const t=new Date();x.doneAt=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}else delete x.doneAt;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
   if(d.nd&&confirm("Delete this note?")){S.notes=S.notes.filter(i=>i.id!==d.nd);save()}
+  if(d.rr){const x=S.returns.find(i=>i.id===d.rr);if(x.doneAt)delete x.doneAt;else{const t=new Date();
+    x.doneAt=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}save()}
+  if(d.rx&&confirm("Delete this return item?")){S.returns=S.returns.filter(i=>i.id!==d.rx);save()}
   if(d.ad&&confirm("Remove this card from the 0% APR tracker?")){S.apr=S.apr.filter(i=>i.id!==d.ad);save()}
   if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
   if(d.bp){const x=S.bills.find(i=>i.id===d.bp);if(x.cid)postContrib(x.cid);
@@ -720,14 +748,14 @@ $("#imp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
   if(Array.isArray(j.tasks)&&Array.isArray(j.bills)){
     const merge=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>m.set(i.id,i));return[...m.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[]),notes:merge(S.notes,j.notes||[]),apr:merge(S.apr,j.apr||[]),accts:merge(S.accts,j.accts||[]),contribs:merge(S.contribs,j.contribs||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[]),notes:merge(S.notes,j.notes||[]),apr:merge(S.apr,j.apr||[]),accts:merge(S.accts,j.accts||[]),contribs:merge(S.contribs,j.contribs||[]),returns:merge(S.returns,j.returns||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
 // One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
 const addHash=location.hash;
 (function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
   try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes),apr:merge(S.apr,j.apr),accts:merge(S.accts,j.accts),contribs:merge(S.contribs,j.contribs)};localStorage.setItem(KEY,JSON.stringify(S));
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes),apr:merge(S.apr,j.apr),accts:merge(S.accts,j.accts),contribs:merge(S.contribs,j.contribs),returns:merge(S.returns,j.returns)};localStorage.setItem(KEY,JSON.stringify(S));
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
 
