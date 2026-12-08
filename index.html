@@ -520,18 +520,19 @@ function nextMonth(s){const d=parse(s);const day=d.getDate();d.setDate(1);d.setM
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
 // A task belongs in Today's Tasks when it is urgent, or open and due today or earlier.
-// A task ticked off today stays in Today's (struck through) instead of jumping sections.
-const dueNow=x=>{if(x.p==="urgent")return true;if(!x.due)return false;const n=days(x.due);return n===0||(n<0&&!x.done)};
+// Done tasks always move to Total Tasks Pending, under Done, with the date they were ticked (doneAt).
+const dueNow=x=>{if(x.done)return false;if(x.p==="urgent")return true;if(!x.due)return false;return days(x.due)<=0};
 function render(){
   // Today's = urgent tasks plus any open task due today or overdue (karnihar: "due today should come into urgent tasks always").
   // Drag a card between sections to change its priority. Closed tasks stay visible, struck through, at the bottom.
   const isToday=dueNow;
-  const ord=(a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||"9").localeCompare(b.due||"9");
-  const due=x=>{if(!x.due)return"No due date";const n=days(x.due);
+  const ord=(a,b)=>(a.done?1:0)-(b.done?1:0)||(a.done?(b.doneAt||"").localeCompare(a.doneAt||""):(a.due||"9").localeCompare(b.due||"9"));
+  const due=x=>{if(x.done)return(x.doneAt?"Done "+fmt(x.doneAt):"Done")+(x.due?" · was due "+parse(x.due).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"");
+    if(!x.due)return"No due date";const n=days(x.due);
     return n<0&&!x.done?`<span class="od">Overdue · ${fmt(x.due)}</span>`:n===0&&!x.done?`<span class="od">Due today</span>`:"Due "+fmt(x.due)};
   const row=x=>`<li class="${x.done?"done":""}" draggable="true" data-id="${x.id}">
     <input type="checkbox" ${x.done?"checked":""} data-tt="${x.id}">
-    <div class="t">${esc(x.t)}${x.due?`<div class="m">${due(x)}</div>`:""}</div>
+    <div class="t">${esc(x.t)}${x.due||x.done?`<div class="m">${due(x)}</div>`:""}</div>
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
     <button class="x" data-ed="task:${x.id}" title="Edit">✎</button><button class="x" data-td="${x.id}">✕</button></li>`;
   const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
@@ -636,7 +637,7 @@ document.querySelectorAll(".tf").forEach(f=>f.onsubmit=e=>{e.preventDefault();co
 $("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
 // Edit in place: a small dialog with the item's fields. Saves through save(), so sync works as usual.
 const EDIT={
-  task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]]]},
+  task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"]]},
   bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
   apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
   doc:{list:"docs",f:[["w","Person","text"],["n","Document","text"],["d","Date","date"],["ref","Reference date (no expiry)","check"],["na","Not applicable","check"]]},
@@ -672,7 +673,8 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
   const nh=e.target.closest&&e.target.closest("[data-nt]");
   if(nh&&!e.target.closest("button")){toggleNote(nh.dataset.nt);return}
   if(d.tp){const x=S.tasks.find(i=>i.id===d.tp);x.p=x.p==="urgent"?"normal":"urgent";save()}
-  if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;save()}
+  if(d.tt){const x=S.tasks.find(i=>i.id===d.tt);x.done=e.target.checked;
+    if(x.done){const t=new Date();x.doneAt=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}else delete x.doneAt;save()}
   if(d.td){S.tasks=S.tasks.filter(i=>i.id!==d.td);save()}
   if(d.nd&&confirm("Delete this note?")){S.notes=S.notes.filter(i=>i.id!==d.nd);save()}
   if(d.ad&&confirm("Remove this card from the 0% APR tracker?")){S.apr=S.apr.filter(i=>i.id!==d.ad);save()}
