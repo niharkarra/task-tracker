@@ -735,7 +735,7 @@ function renderSavings(){
     }else if(a.limit){
       const yr=done.filter(c=>cYear(c)===y),cnt=sum(yr.filter(c=>!c.xl)),pl=sum(plan.filter(c=>cYear(c)===y&&!c.xl));
       const room=Math.max(0,a.limit-cnt),left=days(y+"-12-31");
-      stats=st(y+" counted",$0(cnt))+st("Room left",$0(room),room?"":"ok")+st("Total in",$0(tot))+
+      stats=st("In "+y,$0(cnt))+st("Room left",$0(room),room?"":"ok")+st("Total in",$0(tot))+
         st("Deadline",left>=0?`Dec 31 · ${left}d`:"—",left<=30&&room>pl?"bad":"");
       bar=meter(cnt,pl,a.limit);
       note=`${$0(cnt)} of ${$0(a.limit)} ${y} limit`+(pl?` · ${$0(pl)} planned`:"")+(cnt+pl>a.limit?` · <span class="od">over the limit</span>`:"");
