@@ -146,7 +146,19 @@
     transform:rotate(-45deg);transition:transform .2s;margin:0 2px}
   .note.open .chev{transform:rotate(45deg)}
   .note .np{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0 0 18px}
-  .note .nb{white-space:pre-wrap;font-size:13px;margin:8px 0 2px 18px;padding-top:8px;border-top:1px dashed var(--line)}
+  .note .nb{font-size:12.5px;margin:8px 0 2px;padding-top:8px;border-top:1px dashed var(--line);
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;align-items:start}
+  /* Each paragraph of a note becomes a small tile: a title from "Title:" and bullets from "- " lines. */
+  .nblk{padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--accent,var(--amber)) 6%,var(--card));
+    border-left:3px solid color-mix(in srgb,var(--accent,var(--amber)) 55%,transparent);line-height:1.45;min-width:0}
+  .nblk.lead{grid-column:1/-1}
+  .nblk .nt{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent,var(--amber));margin-bottom:2px}
+  .nblk p{margin:0 0 2px}
+  .nblk ul{margin:2px 0 0;padding:0;list-style:none}
+  .nblk li{display:block;border:none;padding:1px 0 1px 12px;position:relative;font-size:12.5px}
+  .nblk li::before{content:"";position:absolute;left:2px;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--mute)}
+  .nblk .lb{font-weight:650}
+  .nblk .mny{font-weight:700;white-space:nowrap}
 
   /* Documents */
   #dl{overflow-x:auto}
@@ -615,7 +627,7 @@ function render(){
     return `<div class="note${open?" open":""}"><div class="nh" data-nt="${x.id}" role="button" tabindex="0" aria-expanded="${open}">
         <span class="chev"></span><b>${esc(x.h)}</b>${x.u?`<span class="nu">${fmt(x.u)}</span>`:""}
         <span class="na"><button class="x" data-ed="note:${x.id}" title="Edit">✎</button><button class="x" data-nd="${x.id}" title="Delete">✕</button></span></div>
-      ${open?`<div class="nb">${esc(x.b)}</div>`:`<div class="np">${esc(first)}</div>`}</div>`}).join("")
+      ${open?`<div class="nb">${noteHTML(x.b)}</div>`:`<div class="np">${esc(first)}</div>`}</div>`}).join("")
     :'<div class="empty">No notes yet.</div>';
 }
 $("#df").onsubmit=e=>{e.preventDefault();S.docs.push({id:uid(),w:$("#dw").value.trim(),n:$("#dn").value.trim(),d:$("#dd").value});e.target.reset();save()};
@@ -663,6 +675,18 @@ function openEdit(type,id){
     dlg.close();save()};
   $("#edcancel").onclick=()=>dlg.close();
   dlg.showModal();form.elements[0].focus()}
+// Notes body: blank-line-separated blocks become tiles. "Title: text" on a block's first line gives
+// the tile title, "- " lines become bullets, "Label: value" lines get a bold label, dollar amounts are bold.
+function noteHTML(b){
+  const inl=t=>{const h=esc(t).replace(/\$[\d,]+(?:\.\d+)?/g,m=>`<span class="mny">${m}</span>`);
+    return h.replace(/^([A-Z0-9][^:]{0,38}):(\s)/,'<span class="lb">$1:</span>$2')};
+  return (b||"").split(/\n\s*\n/).map(x=>x.split("\n").filter(l=>l.trim())).filter(l=>l.length).map((ls,i)=>{
+    let title="",first=ls[0];const m=first.match(/^([^:\-][^:]{0,38}):\s*(.*)$/);
+    if(m){title=m[1];first=m[2]}
+    const body=[first,...ls.slice(1)].filter(l=>l&&l.trim());let html="",ul=[];
+    const flush=()=>{if(ul.length){html+=`<ul>${ul.map(u=>`<li>${inl(u)}</li>`).join("")}</ul>`;ul=[]}};
+    body.forEach(l=>{if(/^\s*[-•]\s+/.test(l))ul.push(l.replace(/^\s*[-•]\s+/,""));else{flush();html+=`<p>${inl(l)}</p>`}});flush();
+    return `<div class="nblk${i===0&&!title?" lead":""}">${title?`<div class="nt">${esc(title)}</div>`:""}${html}</div>`}).join("")}
 const OPEN_NOTES=new Set(JSON.parse(localStorage.getItem("open-notes")||"[]"));
 function toggleNote(id){OPEN_NOTES.has(id)?OPEN_NOTES.delete(id):OPEN_NOTES.add(id);
   localStorage.setItem("open-notes",JSON.stringify([...OPEN_NOTES]));render()}
