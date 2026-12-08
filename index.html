@@ -461,7 +461,7 @@
     <form id="rf">
       <input type="text" id="rn" placeholder="Item" required>
       <input type="text" id="rs" placeholder="Store" required style="flex:0 1 110px;min-width:80px">
-      <input type="date" id="rd" required title="Return by">
+      <input type="date" id="rd" title="Return by (optional)">
       <button class="primary">Add</button>
     </form>
     <ul id="rl"></ul>
@@ -645,12 +645,14 @@ function render(){
     :'<div class="empty">No 0% APR cards added.</div>';
   // Return items: item, store and return-by date, soonest first. Returned items stay struck through
   // at the bottom with the date they went back (doneAt). Red = past the return window, amber = within 7 days.
-  const rOpen=S.returns.filter(x=>!x.doneAt).sort((a,b)=>a.by.localeCompare(b.by)),
+  // Return-by is optional (Costco takes most items back any time); undated items sort last.
+  const rOpen=S.returns.filter(x=>!x.doneAt).sort((a,b)=>(a.by||"9").localeCompare(b.by||"9")),
     rDone=S.returns.filter(x=>x.doneAt).sort((a,b)=>b.doneAt.localeCompare(a.doneAt));
-  const rRow=x=>{const n=days(x.by),done=!!x.doneAt;
-    const c=done?"later":n<0?"overdue":n<=7?"soon":"later",label=done?"returned":n<0?`${-n}d late`:n===0?"today":`${n}d left`;
+  const rRow=x=>{const n=x.by?days(x.by):Infinity,done=!!x.doneAt;
+    const c=done?"later":n<0?"overdue":n<=7?"soon":"later",
+      label=done?"returned":!x.by?"no deadline":n<0?`${-n}d late`:n===0?"today":`${n}d left`;
     return `<li class="${done?"done":""}"><div class="t">${esc(x.n)} · <span style="color:var(--mute)">${esc(x.s||"")}</span>
-      <div class="m">${done?"Returned "+fmt(x.doneAt):"Return by "+fmt(x.by)}</div></div>
+      <div class="m">${done?"Returned "+fmt(x.doneAt):(x.by?"Return by "+fmt(x.by):"Return any time")}</div></div>
       <span class="tag ${c}">${label}</span>
       <button data-rr="${x.id}">${done?"Undo":"Returned"}</button><button class="x" data-ed="ret:${x.id}" title="Edit">✎</button><button class="x" data-rx="${x.id}" title="Delete">✕</button></li>`};
   $("#rl").innerHTML=S.returns.length?rOpen.map(rRow).join("")+(rDone.length?`<li class="mh"><span>Returned</span><span>${rDone.length}</span></li>`+rDone.map(rRow).join(""):"")
