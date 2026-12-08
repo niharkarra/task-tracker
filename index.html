@@ -226,6 +226,8 @@
   nav.jump a,header .tools button{color:#fff;background:rgb(255 255 255 / .14);border:1px solid rgb(255 255 255 / .28);
     border-radius:999px;font-weight:600;font-size:.85rem;padding:5px 11px}
   nav.jump a:hover,header .tools button:hover{background:rgb(255 255 255 / .26);border-color:rgb(255 255 255 / .45)}
+  /* 8 section links: slightly tighter pills so they stay on one line on a laptop screen. */
+  @media(min-width:701px){nav.jump{gap:5px}nav.jump a{font-size:.8rem;padding:4px 9px}header .tools button{font-size:.8rem;padding:4px 10px}}
   header #sst{color:rgb(255 255 255 / .85)!important}
   header #sst:not(:empty)::before{background:#4ade80}
 
