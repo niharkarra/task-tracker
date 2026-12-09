@@ -464,7 +464,7 @@
     <h2><span class="ic">🏷️</span>0% APR expiry</h2>
     <form id="af">
       <input type="text" id="an" placeholder="Card (e.g. Citi Diamond Preferred - 1343)" required>
-      <input type="date" id="ae" required title="0% APR ends">
+      <input type="date" id="ae" title="0% APR ends (optional)">
       <button class="primary">Add</button>
     </form>
     <div id="al-list"></div>
@@ -656,8 +656,8 @@ function render(){
     :'<div class="empty">No documents added.</div>';
   // 0% APR expiry: card name and end date only, soonest first.
   $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
-    [...S.apr].sort((a,b)=>a.end.localeCompare(b.end)).map(x=>
-      `<div><b>${esc(x.n)}</b></div><div>${fmt(x.end)}</div>
+    [...S.apr].sort((a,b)=>(a.end||"9").localeCompare(b.end||"9")).map(x=>
+      `<div><b>${esc(x.n)}</b></div><div>${x.end?fmt(x.end):'<span style="color:var(--mute)">End date TBD</span>'}</div>
        <div><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
   // Return items: item, store and return-by date, soonest first. Returned items stay struck through
@@ -874,7 +874,7 @@ function summary(){
   const t0=new Date(),ym=t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0");
   const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
   const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
-  const na=[...S.apr].filter(x=>days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
+  const na=[...S.apr].filter(x=>x.end&&days(x.end)>=0).sort((a,b)=>a.end.localeCompare(b.end))[0];
   const short=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
   const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
   $("#sum").innerHTML=
