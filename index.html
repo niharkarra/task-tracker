@@ -73,9 +73,20 @@
   .a-red{--accent:var(--red)}.a-blue{--accent:var(--blue)}.a-amber{--accent:var(--amber)}
   .a-violet{--accent:var(--violet)}.a-teal{--accent:var(--teal)}.a-pink{--accent:var(--pink)}.a-green{--accent:var(--green)}
   .a-indigo{--accent:#4338ca}
-  /* EB-1A tasks: two columns of cards on wide screens, date headings span both columns. */
-  @media(min-width:901px){.eb-cards{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}
-    .cards.eb-cards li.gh,.cards.eb-cards .empty{grid-column:1/-1}}
+  /* EB-1A tasks: small tiles in a row, same as Total Tasks Pending. Title and date on top,
+     priority tag with edit and delete on a row under it. Group headings span the full width. */
+  #tle{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;align-items:stretch}
+  #tle li{margin:0;padding:7px 8px;font-size:12.5px;gap:4px 6px;align-items:flex-start;height:100%;flex-wrap:wrap;align-content:space-between}
+  #tle li .t{flex:1 1 0;min-width:0;line-height:1.35;overflow-wrap:anywhere}
+  #tle li input[type=checkbox]{flex:none;margin:1px 0 0;width:15px;height:15px}
+  #tle li::after{content:"";flex-basis:100%;order:1}
+  #tle li .tag,#tle li .x{order:2}
+  #tle li .tag{margin-left:21px;margin-right:auto;font-size:9.5px;padding:1px 6px}
+  #tle li .x{padding:0 5px}
+  #tle li .m{font-size:11px;margin-top:2px}
+  #tle li.gh,#tle .empty{grid-column:1/-1;height:auto}
+  #tle li.gh{padding:4px 2px 0;margin:2px 0 0}
+  @media(max-width:640px){#tle{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#tle li{padding:6px 7px;font-size:12px}}
 
   /* Forms */
   form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
