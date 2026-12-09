@@ -15,6 +15,7 @@ Without sync set up, the page keeps everything in the browser's localStorage onl
 ## Sections
 
 - **Today's Tasks (Urgent)** and **Total Tasks Pending**: task cards you can drag between the two sections. Ticked tasks stay visible with a strikethrough.
+- **EB-1A**: tasks marked `eb: true` appear only here, grouped by due date. Drag a card in or out of the section, or tick "EB-1A task" in the edit dialog.
 - **Bills to pay**: grouped by month with a total for each month. Monthly bills move to the next month when marked Paid.
 - **Document expiry dates**: one row per document type and one column per person, with a badge showing how long until each date.
 

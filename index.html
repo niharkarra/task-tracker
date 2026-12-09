@@ -72,6 +72,10 @@
   .cnt:empty{display:none}
   .a-red{--accent:var(--red)}.a-blue{--accent:var(--blue)}.a-amber{--accent:var(--amber)}
   .a-violet{--accent:var(--violet)}.a-teal{--accent:var(--teal)}.a-pink{--accent:var(--pink)}.a-green{--accent:var(--green)}
+  .a-indigo{--accent:#4338ca}
+  /* EB-1A tasks: two columns of cards on wide screens, date headings span both columns. */
+  @media(min-width:901px){.eb-cards{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}
+    .eb-cards li.gh,.eb-cards .empty{grid-column:1/-1}}
 
   /* Forms */
   form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -401,7 +405,7 @@
 <header>
   <h1><span class="logo">✓</span>My Tasks &amp; Bills</h1>
   <nav class="jump">
-    <a href="#s-urgent">⚡ Today</a><a href="#s-pending">📋 Pending</a><a href="#s-bills">💳 Bills</a>
+    <a href="#s-urgent">⚡ Today</a><a href="#s-pending">📋 Pending</a><a href="#s-eb1a">🇺🇸 EB-1A</a><a href="#s-bills">💳 Bills</a>
     <a href="#s-apr">🏷️ 0% APR</a><a href="#s-ret">📦 Returns</a><a href="#s-save">🎓 Savings</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
   </nav>
   <div class="tools">
@@ -435,6 +439,15 @@
       <button class="primary">Add</button>
     </form>
     <ul id="tln" class="cards" data-drop="normal"></ul>
+  </section>
+  <section id="s-eb1a" class="full a-indigo">
+    <h2><span class="ic">🇺🇸</span>EB-1A <span id="tec" class="cnt"></span></h2>
+    <form class="tf" data-p="normal" data-eb="1">
+      <input type="text" placeholder="New EB-1A task" required>
+      <input type="date" title="Due date (optional)">
+      <button class="primary">Add</button>
+    </form>
+    <ul id="tle" class="cards eb-cards" data-drop="eb"></ul>
   </section>
   <section id="s-bills" class="a-violet">
     <h2><span class="ic">💳</span>Bills to pay</h2>
@@ -571,7 +584,9 @@ function render(){
     <div class="t">${esc(x.t)}${x.due||x.done?`<div class="m">${due(x)}</div>`:""}</div>
     <button class="tag ${x.p}" data-tp="${x.id}" title="Click to switch urgent / normal" style="border:none;cursor:pointer">${x.p}</button>
     <button class="x" data-ed="task:${x.id}" title="Edit">✎</button><button class="x" data-td="${x.id}">✕</button></li>`;
-  const tu=S.tasks.filter(isToday).sort(ord),tn=S.tasks.filter(x=>!isToday(x)).sort(ord);
+  // EB-1A tasks (eb: true) live only in their own section, not in Today's or Total.
+  const gen=S.tasks.filter(x=>!x.eb),te=S.tasks.filter(x=>x.eb).sort(ord);
+  const tu=gen.filter(isToday).sort(ord),tn=gen.filter(x=>!isToday(x)).sort(ord);
   // Group cards under date headings: Overdue, Today, Tomorrow, each later date, No due date, Done.
   const grp=x=>{if(x.done)return"Done";if(!x.due)return"No due date";const n=days(x.due);
     return n<0?"Overdue":n===0?"Today":n===1?"Tomorrow":parse(x.due).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})};
@@ -580,6 +595,8 @@ function render(){
   $("#tln").innerHTML=tn.length?grouped(tn):'<div class="empty">Nothing pending.</div>';
   $("#tuc").textContent=`${tu.filter(x=>!x.done).length} open`;
   $("#tnc").textContent=`${tn.filter(x=>!x.done).length} open`;
+  $("#tle").innerHTML=te.length?grouped(te):'<div class="empty">No EB-1A tasks.</div>';
+  $("#tec").textContent=`${te.filter(x=>!x.done).length} open`;
   const b=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due));
   const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   const ym=s=>s.slice(0,7);
@@ -686,13 +703,17 @@ document.querySelectorAll(".cards").forEach(z=>{
   z.addEventListener("dragleave",e=>{if(!z.contains(e.relatedTarget))z.classList.remove("over")});
   z.addEventListener("drop",e=>{e.preventDefault();z.classList.remove("over");
     const x=S.tasks.find(i=>i.id===e.dataTransfer.getData("text/plain"));
-    if(x&&x.p!==z.dataset.drop){x.p=z.dataset.drop;save()}})});
+    if(!x)return;
+    // Dropping on EB-1A moves the task there (priority kept); dropping on Today's/Total moves it out and sets priority.
+    if(z.dataset.drop==="eb"){if(!x.eb){x.eb=true;save()}return}
+    if(x.eb||x.p!==z.dataset.drop){delete x.eb;x.p=z.dataset.drop;save()}})});
 document.querySelectorAll(".tf").forEach(f=>f.onsubmit=e=>{e.preventDefault();const[t,d]=f.querySelectorAll("input");
-  S.tasks.push({id:uid(),t:t.value.trim(),p:f.dataset.p,due:d.value,done:false});f.reset();save()});
+  const x={id:uid(),t:t.value.trim(),p:f.dataset.p,due:d.value,done:false};if(f.dataset.eb)x.eb=true;
+  S.tasks.push(x);f.reset();save()});
 $("#bf").onsubmit=e=>{e.preventDefault();S.bills.push({id:uid(),n:$("#bn").value.trim(),a:parseFloat($("#ba").value)||0,due:$("#bd").value,r:$("#br").value});e.target.reset();save()};
 // Edit in place: a small dialog with the item's fields. Saves through save(), so sync works as usual.
 const EDIT={
-  task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"]]},
+  task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"],["eb","EB-1A task","check"]]},
   bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
   apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
   ret:{list:"returns",f:[["n","Item","text"],["s","Store","text"],["by","Return by","date"],["doneAt","Returned on (if returned)","date"]]},
@@ -848,7 +869,8 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
 // Summary strip: one card per section with the number that matters most. Click jumps to the section.
 function summary(){
   const money=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-  const open=S.tasks.filter(x=>!x.done),ur=open.filter(dueNow);
+  const open=S.tasks.filter(x=>!x.done&&!x.eb),ur=open.filter(dueNow);
+  const eo=S.tasks.filter(x=>!x.done&&x.eb).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),ne=eo[0];
   const t0=new Date(),ym=t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0");
   const month=S.bills.filter(b=>b.due.slice(0,7)<=ym),over=S.bills.filter(b=>days(b.due)<0);
   const nb=[...S.bills].sort((a,b)=>a.due.localeCompare(b.due))[0];
@@ -857,7 +879,8 @@ function summary(){
   const card=(href,acc,k,v,s)=>`<a class="stat ${acc}" href="${href}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></a>`;
   $("#sum").innerHTML=
     card("#s-urgent","a-red","Urgent today",ur.length,ur[0]?esc(ur[0].t):"Nothing urgent")+
-    card("#s-pending","a-blue","Tasks pending",open.length-ur.length,`${S.tasks.filter(x=>x.done).length} done`)+
+    card("#s-pending","a-blue","Tasks pending",open.length-ur.length,`${S.tasks.filter(x=>x.done&&!x.eb).length} done`)+
+    card("#s-eb1a","a-indigo","EB-1A tasks",eo.length,ne?`Next: ${esc(ne.t)}${ne.due?" · "+short(ne.due):""}`:"All done")+
     card("#s-bills","a-violet","Due this month",money(month.reduce((t,b)=>t+(b.a||0),0)),
       over.length?`<span class="od">${over.length} overdue</span>`:nb?`Next: ${esc(nb.n)} · ${short(nb.due)}`:"No bills")+
     card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards");
