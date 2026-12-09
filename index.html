@@ -589,7 +589,9 @@ function render(){
   const tu=gen.filter(isToday).sort(ord),tn=gen.filter(x=>!isToday(x)).sort(ord);
   // Group cards under date headings: Overdue, Today, Tomorrow, each later date, No due date, Done.
   const grp=x=>{if(x.done)return"Done";if(!x.due)return"No due date";const n=days(x.due);
-    return n<0?"Overdue":n===0?"Today":n===1?"Tomorrow":parse(x.due).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})};
+    // Later dates share one "Upcoming" group (each tile shows its own due date), so single tasks
+    // don't each take a full row under their own date heading.
+    return n<0?"Overdue":n===0?"Today":n===1?"Tomorrow":n<=7?"This week":"Upcoming"};
   const grouped=list=>{let last="";return list.map(x=>{const g=grp(x);const h=g!==last?`<li class="gh${g==="Overdue"?" gh-od":""}">${g}</li>`:"";last=g;return h+row(x)}).join("")};
   $("#tlu").innerHTML=tu.length?grouped(tu):'<div class="empty">Nothing urgent today.</div>';
   $("#tln").innerHTML=tn.length?grouped(tn):'<div class="empty">Nothing pending.</div>';
