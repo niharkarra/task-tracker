@@ -283,14 +283,14 @@
   /* Layout: Today's | Pending (2 columns wide, tiles) | Bills, with 0% APR under Bills.
      Notes and Documents run full width below. */
   main{grid-template-columns:repeat(4,minmax(0,1fr));
-    grid-template-areas:"today pend pend bills" "today pend pend apr" "today pend pend ret" "save save save save" "notes notes notes notes" "docs docs docs docs"}
+    grid-template-areas:"today pend pend bills" "today pend pend apr" "today pend pend ret" "save save save save" "inv inv inv inv" "notes notes notes notes" "docs docs docs docs"}
   #s-urgent{grid-area:today}#s-pending{grid-area:pend}#s-bills{grid-area:bills}#s-apr{grid-area:apr}#s-ret{grid-area:ret}
-  #s-notes{grid-area:notes}#s-docs{grid-area:docs}#s-save{grid-area:save}
+  #s-notes{grid-area:notes}#s-docs{grid-area:docs}#s-save{grid-area:save}#s-inv{grid-area:inv}
   #s-urgent,#s-pending{align-self:stretch}
   @media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-areas:"today pend" "bills apr" "ret ret" "save save" "notes notes" "docs docs"}}
+    grid-template-areas:"today pend" "bills apr" "ret ret" "save save" "inv inv" "notes notes" "docs docs"}}
   @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"today" "pend" "bills" "apr" "ret" "save" "notes" "docs"}}
+    grid-template-areas:"today" "pend" "bills" "apr" "ret" "save" "inv" "notes" "docs"}}
   #s-pending form{max-width:560px}
   /* Return items: item and date on top, status and buttons on one small row under it. */
   #rl li{flex-wrap:wrap;gap:3px 6px;padding:7px 4px;font-size:13px}
@@ -407,6 +407,16 @@
   .gm{display:grid;grid-template-columns:auto minmax(60px,1fr);gap:2px 8px;align-items:center;font-size:12px}
   .gm .mtr{margin:0}.gm .svn{grid-column:1/-1;margin-bottom:5px}
   @media(max-width:640px){.svs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* Investments: small total tiles, then one compact row per contribution with monthly and yearly amounts. */
+  .ivt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+  .ivt .stat{padding:7px 10px 7px 13px}.ivt .stat .v{font-size:1.1rem}.ivt .stat small{font-size:11px;color:var(--mute);font-weight:600}
+  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:16px}
+  #ivl li{padding:6px 4px;font-size:13px;gap:8px}
+  #ivl li.later{opacity:.6}
+  #ivl .by{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  #ivl .iv{font-weight:700;white-space:nowrap;min-width:78px;text-align:right}
+  #ivl .iv small{font-size:10.5px;color:var(--mute);font-weight:600}
+  @media(max-width:640px){#ivl{grid-template-columns:1fr}#ivl .iv{min-width:0}}
   @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
   @media(max-width:700px){header{padding:10px 12px}nav.jump{order:3;flex-basis:100%}.summary,main{padding-left:12px;padding-right:12px}}
@@ -417,7 +427,7 @@
   <h1><span class="logo">✓</span>My Tasks &amp; Bills</h1>
   <nav class="jump">
     <a href="#s-urgent">⚡ Today</a><a href="#s-pending">📋 Pending</a><a href="#s-eb1a">🇺🇸 EB-1A</a><a href="#s-bills">💳 Bills</a>
-    <a href="#s-apr">🏷️ 0% APR</a><a href="#s-ret">📦 Returns</a><a href="#s-save">🎓 Savings</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
+    <a href="#s-apr">🏷️ 0% APR</a><a href="#s-ret">📦 Returns</a><a href="#s-save">🎓 Savings</a><a href="#s-inv">📈 Invest</a><a href="#s-notes">📝 Notes</a><a href="#s-docs">🛂 Documents</a>
   </nav>
   <div class="tools">
     <span id="sst" class="m" style="color:var(--mute);font-size:12.5px;margin-right:6px"></span>
@@ -504,6 +514,19 @@
     </form>
     <div id="svl"></div>
   </section>
+  <section id="s-inv" class="full a-teal">
+    <h2><span class="ic">📈</span>Investments
+      <button type="button" class="addtog" onclick="document.getElementById('ivf').classList.toggle('open')">+ Add</button></h2>
+    <form id="ivf" class="collapsible">
+      <input type="text" id="ivn" placeholder="Investment (e.g. 401k)" required>
+      <input type="number" id="iva" placeholder="Amount" min="0" step="0.01" required style="flex:0 1 110px">
+      <select id="ivq"><option value="monthly">Monthly</option><option value="per-paycheck">Per paycheck</option><option value="yearly">Yearly</option></select>
+      <input type="text" id="ivb" placeholder="By (e.g. Nihar)" style="flex:0 1 120px">
+      <button class="primary">Add</button>
+    </form>
+    <div id="ivt" class="ivt"></div>
+    <ul id="ivl"></ul>
+  </section>
   <section id="s-notes" class="full a-amber">
     <h2><span class="ic">📝</span>Notes
       <button type="button" class="addtog" onclick="document.getElementById('nf').classList.toggle('open')">+ Add</button></h2>
@@ -529,7 +552,7 @@
 <dialog id="edlg"><form id="edform" method="dialog"></form></dialog>
 <script>
 const KEY="tasks-bills-v1";
-const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[],apr:(o&&o.apr)||[],accts:(o&&o.accts)||[],contribs:(o&&o.contribs)||[],returns:(o&&o.returns)||[]});
+const N=o=>({tasks:(o&&o.tasks)||[],bills:(o&&o.bills)||[],docs:(o&&o.docs)||[],notes:(o&&o.notes)||[],apr:(o&&o.apr)||[],accts:(o&&o.accts)||[],contribs:(o&&o.contribs)||[],returns:(o&&o.returns)||[],invest:(o&&o.invest)||[]});
 let S=N(JSON.parse(localStorage.getItem(KEY)||"null"));
 let filter="pending";
 const $=s=>document.querySelector(s);
@@ -550,7 +573,7 @@ async function pull(first){
   try{const r=await api("GET");if(!r.ok)throw new Error(r.status);
     const j=await r.json();sha=j.sha;const remote=N(JSON.parse(b64d(j.content)));
     // First connect on a device: keep anything only in this browser, then upload the result.
-    const next=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr),accts:mergeById(remote.accts,S.accts),contribs:mergeById(remote.contribs,S.contribs),returns:mergeById(remote.returns,S.returns)}:remote;
+    const next=first?{tasks:mergeById(remote.tasks,S.tasks),bills:mergeById(remote.bills,S.bills),docs:mergeById(remote.docs,S.docs),notes:mergeById(remote.notes,S.notes),apr:mergeById(remote.apr,S.apr),accts:mergeById(remote.accts,S.accts),contribs:mergeById(remote.contribs,S.contribs),returns:mergeById(remote.returns,S.returns),invest:mergeById(remote.invest,S.invest)}:remote;
     // Only redraw when the synced data differs from what is already on screen.
     const changed=JSON.stringify(next)!==JSON.stringify(S);S=next;
     localStorage.setItem(KEY,JSON.stringify(S));if(changed)render();st("Synced");if(first&&changed)push();
@@ -729,6 +752,7 @@ const EDIT={
   task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"],["eb","EB-1A task","check"]]},
   bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
   apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
+  inv:{list:"invest",f:[["n","Investment","text"],["a","Amount","number"],["f","How often",["monthly","per-paycheck","yearly"]],["by","By","text"],["start","Starts (if later)","date"],["note","Note","text"]]},
   ret:{list:"returns",f:[["n","Item","text"],["s","Store","text"],["by","Return by","date"],["doneAt","Returned on (if returned)","date"]]},
   doc:{list:"docs",f:[["w","Person","text"],["n","Document","text"],["d","Date","date"],["ref","Reference date (no expiry)","check"],["na","Not applicable","check"]]},
   note:{list:"notes",f:[["h","Title","text"],["b","Note","area"]]},
@@ -781,6 +805,7 @@ document.addEventListener("click",e=>{const d=e.target.dataset;
   if(d.nd&&confirm("Delete this note?")){S.notes=S.notes.filter(i=>i.id!==d.nd);save()}
   if(d.rr){const x=S.returns.find(i=>i.id===d.rr);if(x.doneAt)delete x.doneAt;else{const t=new Date();
     x.doneAt=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}save()}
+  if(d.ix&&confirm("Delete this investment?")){S.invest=S.invest.filter(i=>i.id!==d.ix);save()}
   if(d.rx&&confirm("Delete this return item?")){S.returns=S.returns.filter(i=>i.id!==d.rx);save()}
   if(d.ad&&confirm("Remove this card from the 0% APR tracker?")){S.apr=S.apr.filter(i=>i.id!==d.ad);save()}
   if(d.bd&&confirm("Delete this bill?")){S.bills=S.bills.filter(i=>i.id!==d.bd);save()}
@@ -792,14 +817,14 @@ $("#imp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
   if(Array.isArray(j.tasks)&&Array.isArray(j.bills)){
     const merge=(a,b)=>{const m=new Map(a.map(i=>[i.id,i]));b.forEach(i=>m.set(i.id,i));return[...m.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[]),notes:merge(S.notes,j.notes||[]),apr:merge(S.apr,j.apr||[]),accts:merge(S.accts,j.accts||[]),contribs:merge(S.contribs,j.contribs||[]),returns:merge(S.returns,j.returns||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs||[]),notes:merge(S.notes,j.notes||[]),apr:merge(S.apr,j.apr||[]),accts:merge(S.accts,j.accts||[]),contribs:merge(S.contribs,j.contribs||[]),returns:merge(S.returns,j.returns||[]),invest:merge(S.invest,j.invest||[])};save()}else alert("Invalid file")}catch{alert("Invalid file")}
   e.target.value=""};
 // One-click add: #add=<base64 JSON {tasks,bills}> merges by id, then clears the hash.
 const addHash=location.hash;
 (function(){const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
   try{const j=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
     const merge=(a,b)=>{const mp=new Map(a.map(i=>[i.id,i]));(b||[]).forEach(i=>mp.set(i.id,i));return[...mp.values()]};
-    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes),apr:merge(S.apr,j.apr),accts:merge(S.accts,j.accts),contribs:merge(S.contribs,j.contribs),returns:merge(S.returns,j.returns)};localStorage.setItem(KEY,JSON.stringify(S));
+    S={tasks:merge(S.tasks,j.tasks),bills:merge(S.bills,j.bills),docs:merge(S.docs,j.docs),notes:merge(S.notes,j.notes),apr:merge(S.apr,j.apr),accts:merge(S.accts,j.accts),contribs:merge(S.contribs,j.contribs),returns:merge(S.returns,j.returns),invest:merge(S.invest,j.invest)};localStorage.setItem(KEY,JSON.stringify(S));
   }catch{alert("Invalid add link")}
   history.replaceState(null,"",location.pathname+location.search)})();
 
@@ -898,7 +923,29 @@ function summary(){
       over.length?`<span class="od">${over.length} overdue</span>`:nb?`Next: ${esc(nb.n)} · ${short(nb.due)}`:"No bills")+
     card("#s-apr","a-teal","Next 0% APR end",na?short(na.end):"—",na?esc(na.n):"No cards");
 }
-const _render=render;render=function(){_render();renderSavings();summary();$("#nosync").hidden=!!cfg};
+// Investments: one row per recurring contribution {id,n,a,f:monthly|yearly|per-paycheck,by?,start?,note?}.
+// Per-paycheck amounts count 26 pay periods a year. Rows with a future start are shown but left out of
+// this month's total. Totals show monthly and yearly, overall and per person.
+const FREQ={monthly:12,yearly:1,"per-paycheck":26};
+function renderInv(){
+  const $0=v=>"$"+(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+  const t0=today(),ym=t0.getFullYear()+"-"+String(t0.getMonth()+1).padStart(2,"0");
+  const yr=x=>(x.a||0)*(FREQ[x.f]||12),act=x=>!x.start||x.start.slice(0,7)<=ym;
+  const xs=[...S.invest].sort((a,b)=>yr(b)-yr(a));
+  const on=xs.filter(act),tot=on.reduce((s,x)=>s+yr(x),0);
+  const people=[...new Set(on.map(x=>x.by).filter(Boolean))];
+  const row=x=>`<li class="${act(x)?"":"later"}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}
+      <div class="m">${x.f==="per-paycheck"?$0(x.a)+" per paycheck":x.f==="yearly"?$0(x.a)+" a year":$0(x.a)+" a month"}${!act(x)?" · starts "+fmt(x.start):""}${x.note?" · "+esc(x.note):""}</div></div>
+      <span class="iv">${$0(yr(x)/12)}<small>/mo</small></span><span class="iv">${$0(yr(x))}<small>/yr</small></span>
+      <button class="x" data-ed="inv:${x.id}" title="Edit">✎</button><button class="x" data-ix="${x.id}" title="Delete">✕</button></li>`;
+  $("#ivt").innerHTML=`<div class="stat a-teal"><div class="k">Monthly</div><div class="v">${$0(tot/12)}</div></div>
+    <div class="stat a-teal"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`+
+    people.map(p=>{const y=on.filter(x=>x.by===p).reduce((s,x)=>s+yr(x),0);
+      return `<div class="stat a-teal"><div class="k">${esc(p)}</div><div class="v">${$0(y/12)}<small>/mo</small></div><div class="s">${$0(y)} a year</div></div>`}).join("");
+  $("#ivl").innerHTML=xs.length?xs.map(row).join(""):'<div class="empty">No investments added.</div>';
+}
+$("#ivf").onsubmit=e=>{e.preventDefault();S.invest.push({id:uid(),n:$("#ivn").value.trim(),a:parseFloat($("#iva").value)||0,f:$("#ivq").value,by:$("#ivb").value.trim()});e.target.reset();save()};
+const _render=render;render=function(){_render();renderSavings();renderInv();summary();$("#nosync").hidden=!!cfg};
 render();
 if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
 </script>
