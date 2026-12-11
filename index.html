@@ -410,8 +410,18 @@
   /* Investments: small total tiles, then one compact row per contribution with monthly and yearly amounts. */
   .ivt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
   .ivt .stat{padding:7px 10px 7px 13px}.ivt .stat .v{font-size:1.1rem}.ivt .stat small{font-size:11px;color:var(--mute);font-weight:600}
-  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));column-gap:20px}
-  #ivl li{padding:6px 4px;font-size:13px;gap:10px}
+  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:10px;align-items:start}
+  #ivl .svh{margin-bottom:2px}#ivl .svh b{font-size:13.5px}
+  .ivsub{margin-left:auto;font-weight:700;font-size:13px;color:var(--accent);white-space:nowrap}
+  .ivsub small{font-size:10.5px;color:var(--mute);font-weight:600}
+  #ivl li{padding:5px 2px;font-size:13px;gap:10px}
+  #ivl li .t .m{font-size:11px}
+  .ivact{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:6px}
+  .ivact>div{padding:4px 7px;border-radius:8px;background:color-mix(in srgb,var(--accent) 7%,var(--card));min-width:0}
+  .ivact .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ivact .v{font-size:12.5px;font-weight:700;white-space:nowrap}
+  .ivact .cur{background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+  @media(max-width:640px){#ivl{grid-template-columns:1fr}.ivact{grid-template-columns:repeat(3,minmax(0,1fr))}}
   #ivl li.ivsoon{opacity:.6}
   #ivl .by{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
   #ivl .iv{font-weight:700;white-space:nowrap;min-width:78px;text-align:right}
@@ -522,10 +532,11 @@
       <input type="number" id="iva" placeholder="Amount" min="0" step="0.01" required style="flex:0 1 110px">
       <select id="ivq"><option value="monthly">Monthly</option><option value="per-paycheck">Per paycheck</option><option value="yearly">Yearly</option></select>
       <input type="text" id="ivb" placeholder="By (e.g. Nihar)" style="flex:0 1 120px">
+      <input type="text" id="ivg" placeholder="Group (e.g. Retirement)" style="flex:0 1 150px">
       <button class="primary">Add</button>
     </form>
     <div id="ivt" class="ivt"></div>
-    <ul id="ivl"></ul>
+    <div id="ivl"></div>
   </section>
   <section id="s-notes" class="full a-amber">
     <h2><span class="ic">📝</span>Notes
@@ -752,7 +763,7 @@ const EDIT={
   task:{list:"tasks",f:[["t","Task","text"],["due","Due date","date"],["p","Priority",["urgent","normal"]],["doneAt","Done on (if done)","date"],["eb","EB-1A task","check"]]},
   bill:{list:"bills",f:[["n","Bill","text"],["a","Amount","number"],["due","Due date","date"],["r","Repeats",["once","monthly"]]]},
   apr:{list:"apr",f:[["n","Card","text"],["end","0% APR ends","date"]]},
-  inv:{list:"invest",f:[["n","Investment","text"],["a","Amount","number"],["f","How often",["monthly","per-paycheck","yearly"]],["by","By","text"],["start","Starts (if later)","date"],["note","Note","text"]]},
+  inv:{list:"invest",f:[["g","Group (e.g. Retirement, Kids)","text"],["n","Investment","text"],["a","Amount","number"],["f","How often",["monthly","per-paycheck","yearly"]],["by","By","text"],["start","Starts (if later)","date"],["note","Note","text"]]},
   ret:{list:"returns",f:[["n","Item","text"],["s","Store","text"],["by","Return by","date"],["doneAt","Returned on (if returned)","date"]]},
   doc:{list:"docs",f:[["w","Person","text"],["n","Document","text"],["d","Date","date"],["ref","Reference date (no expiry)","check"],["na","Not applicable","check"]]},
   note:{list:"notes",f:[["h","Title","text"],["b","Note","area"]]},
@@ -933,15 +944,25 @@ function renderInv(){
   const yr=x=>(x.a||0)*(FREQ[x.f]||12),act=x=>!x.start||x.start.slice(0,7)<=ym;
   const xs=[...S.invest].sort((a,b)=>yr(b)-yr(a));
   const on=xs.filter(act),tot=on.reduce((s,x)=>s+yr(x),0);
-  const row=x=>`<li class="${act(x)?"":"ivsoon"}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}
-      <div class="m">${x.f==="per-paycheck"?$0(x.a)+" per paycheck":x.f==="yearly"?$0(x.a)+" a year":$0(x.a)+" a month"}${!act(x)?" · starts "+fmt(x.start):""}${x.note?" · "+esc(x.note):""}</div></div>
+  // One card per group (x.g, e.g. Retirement or Kids), each with its own monthly and yearly subtotal.
+  // Rows show who pays and the amount; the full note is a hover tooltip so rows stay one line.
+  // A row with act {start,you,er,mkt,cur,asOf} adds a small "this year" strip (e.g. the 401k balance).
+  const row=x=>`<li class="${act(x)?"":"ivsoon"}" title="${esc(x.note||"")}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}${!act(x)?` <span class="m">from ${parse(x.start).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</div>
       <span class="iv">${$0(yr(x)/12)}<small>/mo</small></span><span class="iv">${$0(yr(x))}<small>/yr</small></span>
       <button class="x" data-ed="inv:${x.id}" title="Edit">✎</button><button class="x" data-ix="${x.id}" title="Delete">✕</button></li>`;
+  const strip=a=>`<div class="ivact">${[["Start of year",a.start],["You",a.you],["Employer",a.er],["Market",a.mkt],["Balance",a.cur]]
+      .filter(c=>c[1]!=null).map(([k,v],i)=>`<div class="${i===4?"cur":""}"><div class="k">${k}</div><div class="v">${i&&i<4&&v>=0?"+":""}${$0(v)}</div></div>`).join("")}</div>
+    ${a.asOf?`<div class="svn">As of ${fmt(a.asOf)}</div>`:""}`;
+  const groups=[...new Set(xs.map(x=>x.g||"Other"))];
   $("#ivt").innerHTML=`<div class="stat a-teal"><div class="k">Monthly</div><div class="v">${$0(tot/12)}</div></div>
     <div class="stat a-teal"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`;
-  $("#ivl").innerHTML=xs.length?xs.map(row).join(""):'<div class="empty">No investments added.</div>';
+  $("#ivl").innerHTML=xs.length?groups.map(g=>{const gx=xs.filter(x=>(x.g||"Other")===g),gt=gx.filter(act).reduce((s,x)=>s+yr(x),0);
+      const a=gx.find(x=>x.act);
+      return `<div class="svc"><div class="svh"><b>${esc(g)}</b><span class="ivsub">${$0(gt/12)}<small>/mo</small> · ${$0(gt)}<small>/yr</small></span></div>
+        <ul>${gx.map(row).join("")}</ul>${a?strip(a.act):""}</div>`}).join("")
+    :'<div class="empty">No investments added.</div>';
 }
-$("#ivf").onsubmit=e=>{e.preventDefault();S.invest.push({id:uid(),n:$("#ivn").value.trim(),a:parseFloat($("#iva").value)||0,f:$("#ivq").value,by:$("#ivb").value.trim()});e.target.reset();save()};
+$("#ivf").onsubmit=e=>{e.preventDefault();S.invest.push({id:uid(),n:$("#ivn").value.trim(),a:parseFloat($("#iva").value)||0,f:$("#ivq").value,by:$("#ivb").value.trim(),g:$("#ivg").value.trim()||"Other"});e.target.reset();save()};
 const _render=render;render=function(){_render();renderSavings();renderInv();summary();$("#nosync").hidden=!!cfg};
 render();
 if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
