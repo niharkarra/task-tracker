@@ -410,9 +410,9 @@
   /* Investments: small total tiles, then one compact row per contribution with monthly and yearly amounts. */
   .ivt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
   .ivt .stat{padding:7px 10px 7px 13px}.ivt .stat .v{font-size:1.1rem}.ivt .stat small{font-size:11px;color:var(--mute);font-weight:600}
-  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:16px}
-  #ivl li{padding:6px 4px;font-size:13px;gap:8px}
-  #ivl li.later{opacity:.6}
+  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));column-gap:20px}
+  #ivl li{padding:6px 4px;font-size:13px;gap:10px}
+  #ivl li.ivsoon{opacity:.6}
   #ivl .by{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
   #ivl .iv{font-weight:700;white-space:nowrap;min-width:78px;text-align:right}
   #ivl .iv small{font-size:10.5px;color:var(--mute);font-weight:600}
@@ -934,7 +934,7 @@ function renderInv(){
   const xs=[...S.invest].sort((a,b)=>yr(b)-yr(a));
   const on=xs.filter(act),tot=on.reduce((s,x)=>s+yr(x),0);
   const people=[...new Set(on.map(x=>x.by).filter(Boolean))];
-  const row=x=>`<li class="${act(x)?"":"later"}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}
+  const row=x=>`<li class="${act(x)?"":"ivsoon"}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}
       <div class="m">${x.f==="per-paycheck"?$0(x.a)+" per paycheck":x.f==="yearly"?$0(x.a)+" a year":$0(x.a)+" a month"}${!act(x)?" · starts "+fmt(x.start):""}${x.note?" · "+esc(x.note):""}</div></div>
       <span class="iv">${$0(yr(x)/12)}<small>/mo</small></span><span class="iv">${$0(yr(x))}<small>/yr</small></span>
       <button class="x" data-ed="inv:${x.id}" title="Edit">✎</button><button class="x" data-ix="${x.id}" title="Delete">✕</button></li>`;
