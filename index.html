@@ -933,15 +933,12 @@ function renderInv(){
   const yr=x=>(x.a||0)*(FREQ[x.f]||12),act=x=>!x.start||x.start.slice(0,7)<=ym;
   const xs=[...S.invest].sort((a,b)=>yr(b)-yr(a));
   const on=xs.filter(act),tot=on.reduce((s,x)=>s+yr(x),0);
-  const people=[...new Set(on.map(x=>x.by).filter(Boolean))];
   const row=x=>`<li class="${act(x)?"":"ivsoon"}"><div class="t"><b>${esc(x.n)}</b>${x.by?` <span class="by">${esc(x.by)}</span>`:""}
       <div class="m">${x.f==="per-paycheck"?$0(x.a)+" per paycheck":x.f==="yearly"?$0(x.a)+" a year":$0(x.a)+" a month"}${!act(x)?" · starts "+fmt(x.start):""}${x.note?" · "+esc(x.note):""}</div></div>
       <span class="iv">${$0(yr(x)/12)}<small>/mo</small></span><span class="iv">${$0(yr(x))}<small>/yr</small></span>
       <button class="x" data-ed="inv:${x.id}" title="Edit">✎</button><button class="x" data-ix="${x.id}" title="Delete">✕</button></li>`;
   $("#ivt").innerHTML=`<div class="stat a-teal"><div class="k">Monthly</div><div class="v">${$0(tot/12)}</div></div>
-    <div class="stat a-teal"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`+
-    people.map(p=>{const y=on.filter(x=>x.by===p).reduce((s,x)=>s+yr(x),0);
-      return `<div class="stat a-teal"><div class="k">${esc(p)}</div><div class="v">${$0(y/12)}<small>/mo</small></div><div class="s">${$0(y)} a year</div></div>`}).join("");
+    <div class="stat a-teal"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`;
   $("#ivl").innerHTML=xs.length?xs.map(row).join(""):'<div class="empty">No investments added.</div>';
 }
 $("#ivf").onsubmit=e=>{e.preventDefault();S.invest.push({id:uid(),n:$("#ivn").value.trim(),a:parseFloat($("#iva").value)||0,f:$("#ivq").value,by:$("#ivb").value.trim()});e.target.reset();save()};
