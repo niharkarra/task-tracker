@@ -410,7 +410,22 @@
   /* Investments: small total tiles, then one compact row per contribution with monthly and yearly amounts. */
   .ivt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
   .ivt .stat{padding:7px 10px 7px 13px}.ivt .stat .v{font-size:1.1rem}.ivt .stat small{font-size:11px;color:var(--mute);font-weight:600}
-  #ivl{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:10px;align-items:start}
+  #ivl{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:10px;align-items:start}
+  .ivtab{width:100%;border-collapse:collapse;font-size:13px}
+  .ivtab th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700;text-align:left;padding:2px 6px 6px}
+  .ivtab td{padding:6px;border-top:1px solid var(--line);vertical-align:middle}
+  .ivtab .n{text-align:right;white-space:nowrap;font-weight:650}
+  .ivtab .a{width:56px;text-align:right;white-space:nowrap}
+  .ivtab tr.gh td{background:color-mix(in srgb,var(--accent) 8%,transparent);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding:5px 6px}
+  .ivtab tr.gh td.n{font-size:12px;letter-spacing:0;text-transform:none}
+  .ivtab tr.tot td{border-top:2px solid var(--accent);font-weight:800;font-size:13.5px}
+  .ivtab tr.ivsoon td{opacity:.55}
+  .ivtab .m{font-size:11px;color:var(--mute);font-weight:500}
+  .ivtab .by{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .ivside .ivl{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-top:1px solid var(--line);font-size:12.5px}
+  .ivside .ivl span{color:var(--mute)}
+  .ivside .ivl.cur{border-top:2px solid var(--accent);font-size:13.5px}.ivside .ivl.cur span{color:var(--text);font-weight:700}
+  @media(max-width:900px){#ivl{grid-template-columns:1fr}}
   #ivl .svh{margin-bottom:2px}#ivl .svh b{font-size:13.5px}
   .ivsub{margin-left:auto;font-weight:700;font-size:13px;color:var(--accent);white-space:nowrap}
   .ivsub small{font-size:10.5px;color:var(--mute);font-weight:600}
@@ -956,10 +971,20 @@ function renderInv(){
   const groups=[...new Set(xs.map(x=>x.g||"Other"))];
   $("#ivt").innerHTML=`<div class="stat a-teal"><div class="k">Monthly</div><div class="v">${$0(tot/12)}</div></div>
     <div class="stat a-teal"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`;
-  $("#ivl").innerHTML=xs.length?groups.map(g=>{const gx=xs.filter(x=>(x.g||"Other")===g),gt=gx.filter(act).reduce((s,x)=>s+yr(x),0);
-      const a=gx.find(x=>x.act);
-      return `<div class="svc"><div class="svh"><b>${esc(g)}</b><span class="ivsub">${$0(gt/12)}<small>/mo</small> · ${$0(gt)}<small>/yr</small></span></div>
-        <ul>${gx.map(row).join("")}</ul>${a?strip(a.act):""}</div>`}).join("")
+  // One table for all groups: a group heading row with its subtotal, the group's rows under it, and a
+  // total row at the end. The 401k "this year" figures sit in a small card beside the table.
+  const cell=x=>`<tr class="${act(x)?"":"ivsoon"}" title="${esc(x.note||"")}"><td><b>${esc(x.n)}</b>${!act(x)?` <span class="m">from ${parse(x.start).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</td>
+      <td>${x.by?`<span class="by">${esc(x.by)}</span>`:""}</td><td class="n">${$0(yr(x)/12)}</td><td class="n">${$0(yr(x))}</td>
+      <td class="a"><button class="x" data-ed="inv:${x.id}" title="Edit">✎</button><button class="x" data-ix="${x.id}" title="Delete">✕</button></td></tr>`;
+  const a=xs.find(x=>x.act);
+  const side=a?`<div class="svc ivside"><div class="svh"><b>401k this year</b></div>
+      ${[["Start of year",a.act.start],["You added",a.act.you],["Employer added",a.act.er],["Market change",a.act.mkt]].filter(c=>c[1]!=null)
+        .map(([k,v],i)=>`<div class="ivl"><span>${k}</span><b>${i&&v>=0?"+":""}${$0(v)}</b></div>`).join("")}
+      <div class="ivl cur"><span>Balance</span><b>${$0(a.act.cur)}</b></div>${a.act.asOf?`<div class="svn">As of ${fmt(a.act.asOf)}</div>`:""}</div>`:"";
+  $("#ivl").innerHTML=xs.length?`<div class="svc"><table class="ivtab"><thead><tr><th>Investment</th><th>From</th><th class="n">Monthly</th><th class="n">Yearly</th><th></th></tr></thead><tbody>`+
+      groups.map(g=>{const gx=xs.filter(x=>(x.g||"Other")===g),gt=gx.filter(act).reduce((s,x)=>s+yr(x),0);
+        return `<tr class="gh"><td colspan="2">${esc(g)}</td><td class="n">${$0(gt/12)}</td><td class="n">${$0(gt)}</td><td></td></tr>`+gx.map(cell).join("")}).join("")+
+      `</tbody></table></div>`+side
     :'<div class="empty">No investments added.</div>';
 }
 $("#ivf").onsubmit=e=>{e.preventDefault();S.invest.push({id:uid(),n:$("#ivn").value.trim(),a:parseFloat($("#iva").value)||0,f:$("#ivq").value,by:$("#ivb").value.trim(),g:$("#ivg").value.trim()||"Other"});e.target.reset();save()};
