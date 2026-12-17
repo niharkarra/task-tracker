@@ -287,7 +287,10 @@
   #s-urgent{grid-area:today}#s-pending{grid-area:pend}#s-bills{grid-area:bills}#s-apr{grid-area:apr}#s-ret{grid-area:ret}
   #s-notes{grid-area:notes}#s-docs{grid-area:docs}#s-save{grid-area:save}#s-inv{grid-area:inv}#s-off{grid-area:off}#s-hou{grid-area:hou}
   .hot{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px}
-  .hot .stat{padding:7px 10px 7px 13px}.hot .stat .v{font-size:1.1rem}.hot .stat .s{font-size:11px;color:var(--mute)}
+  .hot{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .hot .stat{padding:7px 10px 7px 13px}.hot .stat .v{font-size:1.1rem}.hot .stat .s{font-size:11px;color:var(--mute);white-space:normal;overflow:visible;text-overflow:clip}
+  /* 10 section links: smaller pills so they stay on one line on a laptop screen. */
+  @media(min-width:701px){nav.jump{gap:4px}nav.jump a{font-size:.74rem;padding:4px 7px}}
   /* Card offers: small tiles, one per sign-up bonus or promo, soonest deadline first. */
   #ofl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
   #ofl .oc{border:1px solid var(--line);border-left:4px solid var(--accent,var(--pink));border-radius:11px;padding:8px 10px;
@@ -1060,7 +1063,7 @@ function renderHouse(){
     <td class="a"><button class="x" data-ed="hou:${x.id}" title="Edit">✎</button><button class="x" data-hx="${x.id}" title="Delete">✕</button></td></tr>`;
   $("#hot").innerHTML=`<div class="stat a-violet"><div class="k">Monthly</div><div class="v">${$0(tot/12)}</div></div>
     <div class="stat a-violet"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`+
-    (eq?`<div class="stat a-violet"><div class="k">Monthly without principal</div><div class="v">${$0((tot-eq)/12)}</div><div class="s">${$0(tot-eq)} a year. Principal ${$0(eq/12)}/mo builds equity.</div></div>`:"");
+    (eq?`<div class="stat a-violet"><div class="k">Monthly without principal</div><div class="v">${$0((tot-eq)/12)}</div><div class="s">${$0(tot-eq)} a year. The ${$0(eq/12)}/mo of principal builds equity.</div></div>`:"");
   $("#hol").innerHTML=xs.length?`<div class="svc"><table class="ivtab"><thead><tr><th>Item</th><th class="n">Monthly</th><th class="n">Yearly</th><th></th></tr></thead><tbody>`+
     groups.map(g=>{const gx=xs.filter(x=>(x.g||"Other")===g),gt=gx.reduce((s,x)=>s+yr(x),0);
       return `<tr class="gh"><td>${esc(g)}</td><td class="n">${$0(gt/12)}</td><td class="n">${$0(gt)}</td><td></td></tr>`+gx.map(row).join("")}).join("")+
