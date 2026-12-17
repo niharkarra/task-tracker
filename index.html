@@ -1067,7 +1067,8 @@ function renderHouse(){
     <div class="stat a-violet"><div class="k">Yearly</div><div class="v">${$0(tot)}</div></div>`+
     (eq?`<div class="stat a-violet"><div class="k">Without principal</div><div class="v">${$0((tot-eq)/12)}<small>/mo</small></div><div class="s">${$0(tot-eq)} a year</div></div>`:"")+
     (eq&&ln?`<div class="stat a-violet"><div class="k">Without principal and interest</div><div class="v">${$0((tot-eq-ln)/12)}<small>/mo</small></div><div class="s">${$0(tot-eq-ln)} a year. Escrow, HOA, taxes, utilities, insurance.</div></div>`:"")+
-    (eq&&ln&&ui?`<div class="stat a-violet"><div class="k">Without loan, utilities, insurance</div><div class="v">${$0((tot-eq-ln-ui)/12)}<small>/mo</small></div><div class="s">${$0(tot-eq-ln-ui)} a year. Escrow, HOA, property tax.</div></div>`:"");
+    (eq&&ln&&ui?`<div class="stat a-violet"><div class="k">Without loan, utilities, insurance</div><div class="v">${$0((tot-eq-ln-ui)/12)}<small>/mo</small></div><div class="s">${$0(tot-eq-ln-ui)} a year. Escrow, HOA, property tax.</div></div>`:"")+
+    (eq&&ln&&ui?`<div class="stat a-violet"><div class="k">With interest, without principal, utilities, insurance</div><div class="v">${$0((tot-eq-ui)/12)}<small>/mo</small></div><div class="s">${$0(tot-eq-ui)} a year. Same as the one before, plus mortgage interest.</div></div>`:"");
   $("#hol").innerHTML=xs.length?`<div class="svc"><table class="ivtab"><thead><tr><th>Item</th><th class="n">Monthly</th><th class="n">Yearly</th><th></th></tr></thead><tbody>`+
     groups.map(g=>{const gx=xs.filter(x=>(x.g||"Other")===g),gt=gx.reduce((s,x)=>s+yr(x),0);
       return `<tr class="gh"><td>${esc(g)}</td><td class="n">${$0(gt/12)}</td><td class="n">${$0(gt)}</td><td></td></tr>`+gx.map(row).join("")}).join("")+
