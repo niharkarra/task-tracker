@@ -510,9 +510,9 @@
   .vgrid{display:grid;gap:16px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
   .vgrid>section{grid-area:auto!important;grid-column:auto}
   .vgrid>section.full{grid-column:1/-1}
-  #p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+  #p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}
   #p-home .vgrid>section{grid-column:auto;align-self:stretch}
-  @media(max-width:1180px){#p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#p-home #s-pending{grid-column:1/-1;order:3}}
+  @media(max-width:1500px){#p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#p-home #s-pending{grid-column:1/-1;order:3}}
   @media(max-width:700px){#p-home .vgrid{grid-template-columns:minmax(0,1fr)}}
   /* Panels */
   section{background:var(--card)!important;border:1px solid var(--line)!important;border-top:3px solid var(--accent,var(--blue))!important;border-radius:var(--r);
