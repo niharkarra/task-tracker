@@ -554,6 +554,10 @@
   .ac .ad{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
   .ac .adt{font-size:13px;font-weight:700;white-space:nowrap}
   .ac .ab{display:flex;gap:2px}
+  /* more tasks page: wide EB-1A, narrow return items */
+  #p-tasks .vgrid{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+  @media(max-width:1100px){#p-tasks .vgrid{grid-template-columns:minmax(0,1fr)}}
+  #s-ret form{flex-wrap:wrap}#s-ret form input[type=text]{flex:1 1 120px;min-width:0}
 </style>
 </head>
 <body>
