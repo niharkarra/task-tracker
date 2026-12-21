@@ -554,6 +554,10 @@
   .ac .ad{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
   .ac .adt{font-size:13px;font-weight:700;white-space:nowrap}
   .ac .ab{display:flex;gap:2px}
+  /* more tasks page: wide EB-1A, narrow return items */
+  #p-tasks .vgrid{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+  @media(max-width:1100px){#p-tasks .vgrid{grid-template-columns:minmax(0,1fr)}}
+  #s-ret form{flex-wrap:wrap}#s-ret form input[type=text]{flex:1 1 120px;min-width:0}
 </style>
 </head>
 <body>
@@ -566,7 +570,7 @@
     <a href="#p-cards" data-p="cards"><span class="i">💳</span>Cards &amp; offers</a>
     <a href="#p-money" data-p="money"><span class="i">💰</span>Money</a>
     <a href="#p-notes" data-p="notes"><span class="i">📝</span>Notes</a>
-    <a href="#p-docs" data-p="docs"><span class="i">🪪</span>Documents</a>
+    <a href="#p-docs" data-p="docs"><span class="i">🪪</span>Document Expiry</a>
   </nav>
   <div class="side-foot">
     <span id="sst" class="m"></span>
@@ -1210,7 +1214,7 @@ const _render=render;render=function(){_render();renderSavings();renderInv();ren
 // A link to #p-<page> opens a page; a link to #s-<section> (summary cards) opens that section's page and scrolls to it.
 const PAGES={home:["Overview","Today's tasks, what's pending and the bills coming up"],tasks:["More tasks","EB-1A work and items to return"],
   cards:["Cards and offers","0% APR periods and sign-up bonuses"],money:["Money","Kids' savings, investments and the house"],
-  notes:["Notes","Plans and reminders"],docs:["Documents","Expiry dates for everyone"]};
+  notes:["Notes","Plans and reminders"],docs:["Document Expiry","Expiry dates for everyone"]};
 const SECPAGE={};document.querySelectorAll(".view section").forEach(s=>SECPAGE[s.id]=s.closest(".view").id.slice(2));
 function route(){
   const raw=location.hash.replace(/^#/,"");let page="home",sec=null;
