@@ -495,6 +495,7 @@
   .nosync{margin:0 0 16px!important;max-width:none}
   /* Page banner */
   body{--g1:#1e1b4b;--g2:#4338ca;--g3:#0891b2}
+  body[data-page=bills]{--g1:#4c1d95;--g2:#7c3aed;--g3:#0ea5e9}
   body[data-page=tasks]{--g1:#134e4a;--g2:#0f766e;--g3:#0891b2}
   body[data-page=cards]{--g1:#4c1d95;--g2:#7c3aed;--g3:#db2777}
   body[data-page=money]{--g1:#064e3b;--g2:#059669;--g3:#0891b2}
@@ -512,9 +513,9 @@
   .vgrid{display:grid;gap:16px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
   .vgrid>section{grid-area:auto!important;grid-column:auto}
   .vgrid>section.full{grid-column:1/-1}
-  #p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}
+  #p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   #p-home .vgrid>section{grid-column:auto;align-self:stretch}
-  @media(max-width:1500px){#p-home .vgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#p-home #s-pending{grid-column:1/-1;order:3}}
+  @media(max-width:1000px){#p-home .vgrid{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:700px){#p-home .vgrid{grid-template-columns:minmax(0,1fr)}}
   /* Panels */
   section{background:var(--card)!important;border:1px solid var(--line)!important;border-top:3px solid var(--accent,var(--blue))!important;border-radius:var(--r);
@@ -558,6 +559,9 @@
   #p-tasks .vgrid{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
   @media(max-width:1100px){#p-tasks .vgrid{grid-template-columns:minmax(0,1fr)}}
   #s-ret form{flex-wrap:wrap}#s-ret form input[type=text]{flex:1 1 120px;min-width:0}
+  /* bills page: months flow in columns */
+  #p-bills #bl{columns:2 380px;column-gap:18px}
+  #p-bills #bl li{break-inside:avoid}#p-bills #bl li.mh{break-after:avoid}
 </style>
 </head>
 <body>
@@ -566,6 +570,7 @@
   <div class="brand"><span class="logo">✓</span><div>Karra Tasks<small>Tasks, bills and plans</small></div></div>
   <nav id="pnav">
     <a href="#p-home" data-p="home"><span class="i">🏠</span>Overview</a>
+    <a href="#p-bills" data-p="bills"><span class="i">💳</span>Bills</a>
     <a href="#p-tasks" data-p="tasks"><span class="i">✅</span>More tasks</a>
     <a href="#p-cards" data-p="cards"><span class="i">💳</span>Cards &amp; offers</a>
     <a href="#p-money" data-p="money"><span class="i">💰</span>Money</a>
@@ -607,7 +612,11 @@
     </form>
     <ul id="tln" class="cards" data-drop="normal"></ul>
   </section>
-  <section id="s-bills" class="a-violet">
+</div>
+  </div>
+  <div class="view" id="p-bills">
+<div class="vgrid">
+  <section id="s-bills" class="full a-violet">
     <h2><span class="ic">💳</span>Bills to pay</h2>
     <form id="bf">
       <input type="text" id="bn" placeholder="Bill name (e.g. Electricity)" required>
@@ -1212,7 +1221,7 @@ $("#hof").onsubmit=e=>{e.preventDefault();S.house.push({id:uid(),g:$("#hog").val
 const _render=render;render=function(){_render();renderSavings();renderInv();renderOffers();renderHouse();summary();$("#nosync").hidden=!!cfg};
 // Pages: the sections are grouped into 5 pages shown one at a time (sidebar on desktop, top bar on phones).
 // A link to #p-<page> opens a page; a link to #s-<section> (summary cards) opens that section's page and scrolls to it.
-const PAGES={home:["Overview","Today's tasks, what's pending and the bills coming up"],tasks:["More tasks","EB-1A work and items to return"],
+const PAGES={home:["Overview","Today's tasks and what's pending"],bills:["Bills to pay","What's due, month by month"],tasks:["More tasks","EB-1A work and items to return"],
   cards:["Cards and offers","0% APR periods and sign-up bonuses"],money:["Money","Kids' savings, investments and the house"],
   notes:["Notes","Plans and reminders"],docs:["Document Expiry","Expiry dates for everyone"]};
 const SECPAGE={};document.querySelectorAll(".view section").forEach(s=>SECPAGE[s.id]=s.closest(".view").id.slice(2));
