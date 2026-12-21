@@ -539,6 +539,20 @@
     .stage{padding:14px 12px 40px}
     .vban{padding:16px 18px}.vban h1{font-size:1.25rem}
   }
+
+  /* cards page polish */
+  #p-cards .vgrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  @media(max-width:1100px){#p-cards .vgrid{grid-template-columns:minmax(0,1fr)}}
+  .acl{display:grid;gap:8px}
+  .ac{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;background:var(--card)}
+  .ac.soon{border-left-color:#f59e0b}.ac.overdue{border-left-color:#ef4444}.ac.later{border-left-color:var(--mute)}
+  .ac .ai{min-width:0}.ac .ai b{font-size:14px}
+  .ac .an{font-size:12px;color:var(--mute);margin-top:2px;line-height:1.4}
+  .ac .ach{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .ac .ach span{font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--card2);color:var(--mute)}
+  .ac .ad{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+  .ac .adt{font-size:13px;font-weight:700;white-space:nowrap}
+  .ac .ab{display:flex;gap:2px}
 </style>
 </head>
 <body>
@@ -862,10 +876,17 @@ function render(){
         ${xs.map(docRow).join("")||'<div class="empty">No dates</div>'}</div>`}).join("")}</div>`
     :'<div class="empty">No documents added.</div>';
   // 0% APR expiry: card name and end date only, soonest first.
-  $("#al-list").innerHTML=S.apr.length?`<div class="ag"><div class="ah">Card</div><div class="ah">0% APR ends</div><div class="ah"></div>`+
-    [...S.apr].sort((a,b)=>(a.end||"9").localeCompare(b.end||"9")).map(x=>
-      `<div><b>${esc(x.n)}</b></div><div>${x.end?fmt(x.end):'<span style="color:var(--mute)">End date TBD</span>'}</div>
-       <div><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div>`).join("")+`</div>`
+  $("#al-list").innerHTML=S.apr.length?`<div class="acl">`+
+    [...S.apr].sort((a,b)=>(a.end||"9").localeCompare(b.end||"9")).map(x=>{
+      const m=/^(.*?)\s*\((.*)\)\s*$/.exec(x.n||""),nm=m?m[1]:x.n,note=m?m[2]:"",
+        n=x.end?days(x.end):null,c=n===null?"later":n<0?"overdue":n<=60?"soon":"ok",
+        lab=n===null?"TBD":n<0?`ended ${-n}d ago`:n<=60?`${n}d left`:`${Math.round(n/30)} mo left`,
+        money=v=>"$"+Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
+      return `<div class="ac ${c}"><div class="ai"><b>${esc(nm)}</b>
+        ${note?`<div class="an">${esc(note)}</div>`:""}
+        ${(x.lim||x.bal)?`<div class="ach">${x.lim?`<span>Limit ${money(x.lim)}</span>`:""}${x.bal?`<span>Balance ${money(x.bal)}</span>`:""}</div>`:""}</div>
+        <div class="ad"><div class="adt">${x.end?fmt(x.end):"End date TBD"}</div><span class="tag ${c==="ok"?"later":c}">${lab}</span>
+        <div class="ab"><button class="x" data-ed="apr:${x.id}" title="Edit">✎</button><button class="x" data-ad="${x.id}" title="Remove">✕</button></div></div></div>`}).join("")+`</div>`
     :'<div class="empty">No 0% APR cards added.</div>';
   // Return items: item, store and return-by date, soonest first. Returned items stay struck through
   // at the bottom with the date they went back (doneAt). Red = past the return window, amber = within 7 days.
