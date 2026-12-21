@@ -499,6 +499,7 @@
   body[data-page=cards]{--g1:#4c1d95;--g2:#7c3aed;--g3:#db2777}
   body[data-page=money]{--g1:#064e3b;--g2:#059669;--g3:#0891b2}
   body[data-page=notes]{--g1:#78350f;--g2:#d97706;--g3:#db2777}
+  body[data-page=docs]{--g1:#831843;--g2:#db2777;--g3:#7c3aed}
   .vban{position:relative;overflow:hidden;border-radius:var(--r);padding:20px 24px;margin-bottom:16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;
     background:linear-gradient(120deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:var(--shadow)}
   .vban::after{content:"";position:absolute;right:-60px;top:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#ffffff2e,transparent 70%);pointer-events:none}
@@ -564,7 +565,8 @@
     <a href="#p-tasks" data-p="tasks"><span class="i">✅</span>More tasks</a>
     <a href="#p-cards" data-p="cards"><span class="i">💳</span>Cards &amp; offers</a>
     <a href="#p-money" data-p="money"><span class="i">💰</span>Money</a>
-    <a href="#p-notes" data-p="notes"><span class="i">📝</span>Notes &amp; docs</a>
+    <a href="#p-notes" data-p="notes"><span class="i">📝</span>Notes</a>
+    <a href="#p-docs" data-p="docs"><span class="i">🪪</span>Documents</a>
   </nav>
   <div class="side-foot">
     <span id="sst" class="m"></span>
@@ -719,6 +721,10 @@
     </form>
     <div id="nl"></div>
   </section>
+</div>
+  </div>
+  <div class="view" id="p-docs">
+<div class="vgrid">
   <section id="s-docs" class="full a-pink">
     <h2><span class="ic">🛂</span>Document expiry dates
       <button type="button" id="dadd" class="addtog" onclick="document.getElementById('df').classList.toggle('open')">+ Add</button></h2>
@@ -1204,7 +1210,7 @@ const _render=render;render=function(){_render();renderSavings();renderInv();ren
 // A link to #p-<page> opens a page; a link to #s-<section> (summary cards) opens that section's page and scrolls to it.
 const PAGES={home:["Overview","Today's tasks, what's pending and the bills coming up"],tasks:["More tasks","EB-1A work and items to return"],
   cards:["Cards and offers","0% APR periods and sign-up bonuses"],money:["Money","Kids' savings, investments and the house"],
-  notes:["Notes and documents","Reminders and expiry dates"]};
+  notes:["Notes","Plans and reminders"],docs:["Documents","Expiry dates for everyone"]};
 const SECPAGE={};document.querySelectorAll(".view section").forEach(s=>SECPAGE[s.id]=s.closest(".view").id.slice(2));
 function route(){
   const raw=location.hash.replace(/^#/,"");let page="home",sec=null;
