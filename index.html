@@ -1196,7 +1196,7 @@ function route(){
   if(sec){const el=document.getElementById(sec);if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:"smooth",block:"start"}))}
   else window.scrollTo(0,0);
 }
-window.addEventListener("hashchange",route);
+window.addEventListener("hashchange",route);route();
 render();
 if(cfg)pull(/^#add=/.test(addHash)); // merge local only when an add-link was just used
 </script>
